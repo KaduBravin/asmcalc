@@ -4,15 +4,21 @@
     msg_op1: .asciz "Digite o Operando 1: "
     in_sim: .asciz "Digite a operação desejada: "
     msg_op2: .asciz "Digite o Operando 2: " 
-    
+    msg_continua: .asciz "Deseja realizar outra operação? (s/n): "
+
     fmt_op: .asciz "%lf"
     fmt_sim: .asciz " %c" # precisa ignorar o enter, por isso o espaço
-    resultado: .asciz "O resultado da operação é: %lf\n"
-
+    resul_double: .asciz "O resultado da operação é: %lf\n"
+    resul_int: .asciz "O resultado da operação é: %ld\n"
+ 
 .bss
     .lcomm op1, 8 # operador 1
     .lcomm op2, 8 # operador 2
     .lcomm sim, 1 # simbolo da operação
+
+.section .rodata
+    const_um: .double 1.0
+
 .text
 
 recebe_op2:
@@ -24,11 +30,11 @@ recebe_op2:
     call printf
     
     movq $fmt_op, %rdi
-    mov $op2, %rsi
+    movq $op2, %rsi
     xor %rax, %rax
     call scanf
 
-    mov %rbp, %rsp
+    movq %rbp, %rsp
     pop %rbp
     ret
 
@@ -40,60 +46,157 @@ soma:
     movsd op2, %xmm1
     addsd %xmm1, %xmm0 # resultado
 
-    movq $resultado, %rdi
+    movq $resul_double, %rdi
+    movq $1, %rax 
     call printf
 
-    # finaliza o programa
-    pop %rbp
-    mov $60, %rax
-    mov $0, %rdi
-    syscall
+    jmp continua
 
 subtracao:
     call recebe_op2
 
-    # soma em double
     movsd op1, %xmm0
     movsd op2, %xmm1
     subsd %xmm1, %xmm0 # resultado
 
-    movq $resultado, %rdi
+    movq $resul_double, %rdi
+    movq $1, %rax
     call printf
     
-    # finaliza o programa
-    pop %rbp
-    mov $60, %rax
-    mov $0, %rdi
-    syscall
+    jmp continua
 
 divisao:
     call recebe_op2
 
-    # soma em double
     movsd op1, %xmm0
     movsd op2, %xmm1
-    divsd %xmm1, %xmm0 # resultado
 
-    movq $resultado, %rdi
+    call div_func
+
+    movq $resul_double, %rdi
+    movq $1, %rax
     call printf
     
-    # finaliza o programa
+    jmp continua
+
+div_func:
+    push %rbp
+    mov %rsp, %rbp
+
+    divsd %xmm1, %xmm0 # resultado
+
+    mov %rbp, %rsp
     pop %rbp
-    mov $60, %rax
-    mov $0, %rdi
-    syscall
+    ret
+
+fatorial:
+    cvttsd2si op1, %rdi
+
+    call fat_func
+
+    mov $resul_int, %rdi
+    mov %rax, %rsi
+    xor %rax, %rax
+    call printf
+    jmp continua
+
+fat_func: 
+    push %rbp
+    movq %rsp, %rbp 
+
+    movq %rdi, %rcx
+    movq $1, %rax
+
+fat_loop:
+    cmpq $1, %rcx
+    jbe fat_fim
+
+    mulq %rcx
+    decq %rcx
+
+    jmp fat_loop
+fat_fim:
+
+    movq %rbp, %rsp
+    pop %rbp
+    ret
+
+inverso:
+    movsd const_um, %xmm0
+    movsd op1, %xmm1
+    
+    call div_func
+
+    movq $resul_double, %rdi
+    movq $1, %rax
+    call printf
+    
+    jmp continua
 
 multiplicacao:
     call recebe_op2
 
-    # soma em double
     movsd op1, %xmm0
     movsd op2, %xmm1
-    mulsd %xmm1, %xmm0 # resultado
+    
+    call mul_func
 
-    movq $resultado, %rdi
+    movq $resul_double, %rdi
+    movq $1, %rax
     call printf
     
+    jmp continua
+
+mul_func:
+    push %rbp
+    mov %rsp, %rbp
+
+    mulsd %xmm1, %xmm0
+
+    mov %rbp, %rsp
+    pop %rbp
+    ret
+
+exponenciacao:
+    call recebe_op2
+
+    movsd op1, %xmm0 
+    movsd op2, %xmm1
+
+    call pow
+
+    jmp fim_func
+
+raiz_quadrada:
+    sqrtsd op1, %xmm0 # resultado
+
+    jmp fim_func
+
+
+fim_func:
+    movq $resul_double, %rdi
+    movq $1, %rax
+    call printf
+    
+    jmp continua
+
+continua:
+    
+    # pergunta se o usuário deseja continuar
+    movq $msg_continua, %rdi
+    call printf
+
+    movq $fmt_sim, %rdi # formato caracter
+    movq $sim, %rsi
+    xor %rax, %rax
+    call scanf
+
+    movb sim, %al
+
+    # se for 's', volta para o início do programa
+    cmpb $'s', %al
+    je inicio
+
     # finaliza o programa
     pop %rbp
     mov $60, %rax
@@ -102,6 +205,9 @@ multiplicacao:
 
 main: 
     push %rbp
+    movq %rsp, %rbp
+
+inicio:
     # recebe o operando 1
     movq $msg_op1, %rdi
     call printf
@@ -136,11 +242,30 @@ main:
     cmpb $'*', %al
     je multiplicacao
 
-    # finaliza o programa
+    # r -> raiz quadrada
+    cmpb $'r', %al
+    je raiz_quadrada
+
+    # i -> inverso
+    cmpb $'i', %al
+    je inverso
+
+    # ^ -> exponenciação 
+    cmpb $'^', %al
+    je exponenciacao
+
+    # ! -> fatorial
+    cmpb $'!', %al
+    je fatorial
+
+    # finaliza o programa, caso não for um símbolo certo
     pop %rbp
     mov $60, %rax
     mov $0, %rdi
     syscall
+
+
+
     
 
 
