@@ -94,11 +94,7 @@ fatorial:
 
     call fat_func
 
-    mov $resul_int, %rdi
-    mov %rax, %rsi
-    xor %rax, %rax
-    call printf
-    jmp continua
+    jmp fim_func_int
 
 fat_func: 
     push %rbp
@@ -120,6 +116,53 @@ fat_fim:
     movq %rbp, %rsp
     pop %rbp
     ret
+
+
+arranjo:
+    call recebe_op2        
+
+    call arranjo_func      
+
+    jmp fim_func_int
+
+
+arranjo_func:
+    push %rbp
+    movq %rsp, %rbp
+
+
+    #Calcula: n!
+    cvttsd2si op1, %rdi    
+    call fat_func           
+    push %rax      
+
+    #Calcula: n - r
+    cvttsd2si op1, %rax    
+    cvttsd2si op2, %rcx   
+    subq %rcx, %rax        
+    movq %rax, %rdi        
+
+    # Calcula: (n-r)!
+    call fat_func          
+    movq %rax, %rcx       
+
+    #Divide e obtem resultado do arranjo
+    pop %rax       
+    xor %rdx, %rdx         
+    divq %rcx              
+             
+    movq %rbp, %rsp
+    pop %rbp
+    ret                    
+       
+fim_func_int:
+    movq $resul_int, %rdi
+    movq %rax, %rsi
+    xor %rax, %rax
+    call printf
+
+    jmp continua
+
 
 inverso:
     movsd const_um, %xmm0
@@ -165,15 +208,15 @@ exponenciacao:
 
     call pow
 
-    jmp fim_func
+    jmp fim_func_double
 
 raiz_quadrada:
     sqrtsd op1, %xmm0 # resultado
 
-    jmp fim_func
+    jmp fim_func_double
 
 
-fim_func:
+fim_func_double:
     movq $resul_double, %rdi
     movq $1, %rax
     call printf
@@ -257,6 +300,10 @@ inicio:
     # ! -> fatorial
     cmpb $'!', %al
     je fatorial
+
+    # a -> arranjo
+    cmpb $'a', %al
+    je arranjo
 
     # finaliza o programa, caso não for um símbolo certo
     pop %rbp
