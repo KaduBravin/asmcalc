@@ -311,12 +311,32 @@ fim_exp:
     pop %rbp
     ret
 
-raiz_quadrada:
-    sqrtsd op1, %xmm0 # resultado
+sqrt:
+    call sqrt_func
 
     jmp fim_func_double
 
+sqrt_func: 
+    push %rbp
+    mov %rsp, %rbp
 
+    sqrtsd op1, %xmm0 # resultado
+
+    mov %rbp, %rsp
+    pop %rbp
+    ret
+
+
+// eh_primo:
+//     call primo_func
+
+//     jmp fim_func_int
+
+// eh_primo_func:
+//     push %rbp
+//     mov %rsp, %rbp
+
+    
 fim_func_double:
     movq $resul_double, %rdi
     movq $1, %rax
@@ -388,7 +408,7 @@ inicio:
 
     # r -> raiz quadrada
     cmpb $'r', %al
-    je raiz_quadrada
+    je sqrt
 
     # i -> inverso
     cmpb $'i', %al
