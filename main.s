@@ -73,11 +73,7 @@ divisao:
 
     call div_func
 
-    movq $resul_double, %rdi
-    movq $1, %rax
-    call printf
-    
-    jmp continua
+    jmp fim_func_double
 
 div_func:
     push %rbp
@@ -119,17 +115,16 @@ fat_fim:
 
 
 arranjo:
+    # recebe r
     call recebe_op2        
 
     call arranjo_func      
 
     jmp fim_func_int
 
-
 arranjo_func:
     push %rbp
     movq %rsp, %rbp
-
 
     #Calcula: n!
     cvttsd2si op1, %rdi    
@@ -154,7 +149,35 @@ arranjo_func:
     movq %rbp, %rsp
     pop %rbp
     ret                    
-       
+    
+combinacao:
+    # recebe r
+    call recebe_op2
+
+    call combinacao_func
+
+    jmp fim_func_int
+
+combinacao_func:
+    push %rbp
+    mov %rsp, %rbp
+
+    call arranjo_func
+    push %rax
+
+    cvttsd2si op2, %rdi
+    call fat_func
+    movq %rax, %rcx
+
+    pop %rax
+    xor %rdx, %rdx
+    divq %rcx
+    
+    mov %rbp, %rsp
+    pop %rbp
+    ret
+    
+
 fim_func_int:
     movq $resul_int, %rdi
     movq %rax, %rsi
@@ -163,18 +186,27 @@ fim_func_int:
 
     jmp continua
 
-
 inverso:
+    movsd op1, %xmm0
+
+    call inverso_func
+
+    jmp fim_func_double
+
+inverso_func:
+    push %rbp
+    mov %rsp, %rbp
+
+    movsd %xmm0, %xmm1
+
     movsd const_um, %xmm0
-    movsd op1, %xmm1
-    
+
     call div_func
 
-    movq $resul_double, %rdi
-    movq $1, %rax
-    call printf
-    
-    jmp continua
+    mov %rbp, %rsp
+    pop %rbp
+    ret
+
 
 multiplicacao:
     call recebe_op2
@@ -203,12 +235,25 @@ mul_func:
 exponenciacao:
     call recebe_op2
 
-    movsd op1, %xmm0 
-    movsd op2, %xmm1
-
-    call pow
+    call exponenciacao_func
 
     jmp fim_func_double
+
+exponenciacao_func: 
+    cvttsd2si op2, %rcx
+    
+    movsd const_um, %xmm0 # acumulador que começa em 1
+    movsd op1, %xmm1 # recebe a base
+
+    cmpq $0, %rcx
+    je fim_func     
+
+loop_exp:
+    call mul_func
+
+    decq %rcx
+    jnz loop_exp
+
 
 raiz_quadrada:
     sqrtsd op1, %xmm0 # resultado
@@ -304,6 +349,11 @@ inicio:
     # a -> arranjo
     cmpb $'a', %al
     je arranjo
+
+    # c -> combinação
+    cmpb $'c', %al
+    je combinacao
+
 
     # finaliza o programa, caso não for um símbolo certo
     pop %rbp

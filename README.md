@@ -16,6 +16,15 @@ o `-lm` pode ser utilizado quando precisa-se linkar funções matemáticas
 - i : Para calcular o inverso do número; (1÷numero)
 - ! : Para efetuar a operação fatorial
 
+# exponenciacao - ideia
+
+op = -2
+rcx = -(-2) = 2
+cmp $op, %rcx -> call inverso
+
+f(a,b) = soma(a,2)
+
+
 
 
 
