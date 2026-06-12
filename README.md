@@ -14,15 +14,10 @@ o `-lm` pode ser utilizado quando precisa-se linkar funções matemáticas
 - \/ : Para efetuar a operação de divisão;
 - r : para calcular a raiz quadrada do número;
 - i : Para calcular o inverso do número; (1÷numero)
-- ! : Para efetuar a operação fatorial
-
-# exponenciacao - ideia
-
-op = -2
-rcx = -(-2) = 2
-cmp $op, %rcx -> call inverso
-
-f(a,b) = soma(a,2)
+- ! : Para efetuar a operação fatorial;
+- a : Para calcular a quantidade de arranjos simples;
+- c : Para calcular a quantidade de combinações simples;
+- l: para o logaritmo do primeiro operando na base do segundo operando;
 
 
 

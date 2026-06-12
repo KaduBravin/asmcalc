@@ -149,7 +149,43 @@ arranjo_func:
     movq %rbp, %rsp
     pop %rbp
     ret                    
+
+logaritmo: 
+    call recebe_op2
     
+    movsd op1, %xmm1 # xmm1 = valor
+    movsd op2, %xmm0 # xmm0 = base
+
+    call log_func
+
+    jmp fim_func_double
+
+log_func: 
+    push %rbp
+    mov %rsp, %rbp
+
+    sub $16, %rsp
+    movsd %xmm0, 0(%rsp) # salva a base em 0(%rsp)
+    movsd %xmm1, 8(%rsp) # salva a base em 8(%rsp)
+
+    fld1 # empilha 1 -> st(0) = 1
+    fldl 0(%rsp) # st(0) -> base, st(1) = 1
+    fyl2x # st(1) = 1 * log2(base) -> resultado vai ficar em st(0)
+
+    fstpl 0(%rsp) # salva log2(base) na memória
+    fld1 # st(0) = 1
+    fdivl 0(%rsp) # st(0) = 1.0 / log2(base)
+
+    fldl 8(%rsp) # st(0) = valor, st(1) = 1.0 / log2(base)
+    fyl2x # st(1) = (1 / log2(base)) * log2(valor) -> st(0) recebe o resultado log_base(valor)
+
+    fstpl 0(%rsp) # salva o resultado na memória
+    movsd 0(%rsp), %xmm0 # move o resultado de volta para o registrador %xmm0
+
+    mov %rbp, %rsp
+    pop %rbp
+    ret
+
 combinacao:
     # recebe r
     call recebe_op2
@@ -216,11 +252,7 @@ multiplicacao:
     
     call mul_func
 
-    movq $resul_double, %rdi
-    movq $1, %rax
-    call printf
-    
-    jmp continua
+    jmp fim_func_double
 
 mul_func:
     push %rbp
@@ -239,14 +271,26 @@ exponenciacao:
 
     jmp fim_func_double
 
-exponenciacao_func: 
+exponenciacao_func:
+    push %rbp
+    mov %rsp, %rbp
+
     cvttsd2si op2, %rcx
     
+    xor %r8, %r8 # guardar a flag para saber se é negativo ou não
+
+    cmpq $0, %rcx
+    jge prepara_calc # pula se for >= 0
+
+    negq %rcx
+    movq $1, %r8 # se for negativo, coloca 1 no reg da flag 
+
+prepara_calc:
     movsd const_um, %xmm0 # acumulador que começa em 1
     movsd op1, %xmm1 # recebe a base
 
     cmpq $0, %rcx
-    je fim_func     
+    je inverte  
 
 loop_exp:
     call mul_func
@@ -254,6 +298,18 @@ loop_exp:
     decq %rcx
     jnz loop_exp
 
+inverte:
+    cmpq $1, %r8
+    jne fim_exp
+
+    movsd const_um, %xmm2
+    divsd %xmm0, %xmm2
+    movsd %xmm2, %xmm0
+
+fim_exp:
+    mov %rbp, %rsp
+    pop %rbp
+    ret
 
 raiz_quadrada:
     sqrtsd op1, %xmm0 # resultado
@@ -353,6 +409,10 @@ inicio:
     # c -> combinação
     cmpb $'c', %al
     je combinacao
+
+    # l -> logaritmo
+    cmpb $'l', %al
+    je logaritmo
 
 
     # finaliza o programa, caso não for um símbolo certo
