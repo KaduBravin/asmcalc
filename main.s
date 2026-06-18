@@ -9,7 +9,7 @@
     msg_erro_raiz_negativo: .asciz "Não é possível realizar a raiz quadrada com número negativo!\n"
     msg_erro_inverso_zero: .asciz "Não é possível realizar o inverso de zero!\n"
     msg_erro_log: .asciz "Base e/ou logaritmando inválidos!\n"
-    msg_erro_neg_frac: .asciz "A operação não aceita operandos negativos ou fracionários\n"
+    msg_erro_neg_ou_frac: .asciz "A operação não aceita operandos negativos ou fracionários\n"
     msg_erro_n_menor_r: .asciz "O valor de 'n' deve ser maior ou igual ao valor de 'r'!\n"
 
     fmt_op: .asciz "%lf"
@@ -97,6 +97,7 @@ div_func:
 
 msg_erro_divisao:
     movq $msg_erro_divisao_zero, %rdi
+    xor %rax, %rax
     call printf
 
     jmp continua
@@ -105,12 +106,12 @@ fatorial:
     movsd op1, %xmm0
 
     ucomisd const_zero, %xmm0
-    jb msg_erro_fatorial 
+    jb msg_erro_neg_frac
 
     cvttsd2si %xmm0, %rax # double -> inteiro 
     cvtsi2sd %rax, %xmm1 # inteiro -> double
     ucomisd %xmm1, %xmm0
-    jne msg_erro_fatorial # se n forem iguais, tinha decimal
+    jne msg_erro_neg_frac # se n forem iguais, tinha decimal
     
     movq %rax, %rdi
 
@@ -138,20 +139,48 @@ fat_fim:
     pop %rbp
     ret
 
-msg_erro_fatorial:
-    movq $msg_erro_neg_frac, %rdi
+msg_erro_neg_frac:
+    movq $msg_erro_neg_ou_frac, %rdi
     xor %rax, %rax
     call printf
     jmp continua
 
-
 arranjo:
-    # recebe r
     call recebe_op2        
+
+    movsd op1, %xmm0
+    
+    ucomisd const_zero, %xmm0 
+    jb msg_erro_neg_frac    
+
+    cvttsd2si %xmm0, %rax  
+    cvtsi2sd %rax, %xmm1       
+    ucomisd %xmm1, %xmm0       
+    jne msg_erro_neg_frac         
+
+    movsd op2, %xmm0
+    
+    ucomisd const_zero, %xmm0
+    jb msg_erro_neg_frac            
+
+    cvttsd2si %xmm0, %rcx   
+    cvtsi2sd %rcx, %xmm1
+    ucomisd %xmm1, %xmm0
+    jne msg_erro_neg_frac  
+
+    # %rax = n, %rcx = r. 
+    cmpq %rcx, %rax            
+    jl msg_erro_n_r        
 
     call arranjo_func      
 
     jmp fim_func_int
+
+msg_erro_n_r: 
+    movq $msg_erro_n_menor_r, %rdi
+    xor %rax, %rax
+    call printf
+    jmp continua
 
 arranjo_func:
     pushq %rbp
@@ -233,8 +262,31 @@ log_func:
     ret
 
 combinacao:
-    # recebe r
     call recebe_op2
+
+    movsd op1, %xmm0
+    
+    ucomisd const_zero, %xmm0 
+    jb msg_erro_neg_frac    
+
+    cvttsd2si %xmm0, %rax  
+    cvtsi2sd %rax, %xmm1       
+    ucomisd %xmm1, %xmm0       
+    jne msg_erro_neg_frac         
+
+    movsd op2, %xmm0
+    
+    ucomisd const_zero, %xmm0
+    jb msg_erro_neg_frac            
+
+    cvttsd2si %xmm0, %rcx   
+    cvtsi2sd %rcx, %xmm1
+    ucomisd %xmm1, %xmm0
+    jne msg_erro_neg_frac  
+
+    # %rax = n, %rcx = r. 
+    cmpq %rcx, %rax            
+    jl msg_erro_n_r     
 
     call combinacao_func
 
