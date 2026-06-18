@@ -2,9 +2,25 @@
 Calculadora em Assembly
 
 ### Como compilar? 
-`gcc -no-pie main.s -o main`
 
-o `-lm` pode ser utilizado quando precisa-se linkar funções matemáticas
+#### Com AS e LD
+1. Monta o arquivo principal gerando main.o;
+
+    `as main.s -o main.o`
+
+2. Monta o arquivo de biblioteca gerando lib.o;
+
+    `as lib.s -o lib.o`
+
+3. Usa o LD para ligar os dois pedaços e criar o executável "calculadora";
+
+    `ld -dynamic-link /usr/bin/ld.so -lc main.o lib.o -e main -o calculadora`
+
+#### Com GCC
+1. Somente compilar o arquivo principal.
+    
+    `gcc -no-pie main.s lib.s -o calculadora`
+
 
 
 ### O que foi implementado:
@@ -29,12 +45,18 @@ quando o operando for negativo;
 operação quando o número for 0;
 - Na operação de logaritmo (“l”), o logaritmando deve ser maior que 0 e a base um
 número positivo diferente de 1.
+- Nas operações de combinação, arranjo e fatorial, deve-se informar que não é possível
+realizar a operação quando houverem operandos negativos ou operandos que não são do
+tipo inteiro;
+- Nas operações de combinação e arranjo o valor do primeiro operando (n) deve ser maior
+ou igual ao valor do segundo operando (r), caso isso não aconteça, deve-se informar que
+não é possível realizar a operação.
 
 ### A fazer? 
 
-- Todas as verificações
+- 
 
-## Conteudos:
+### Conteudos:
 Os tipos de saltos condicionais mais comuns são:
 ○ JE: salta se igual;
 ○ JNE: salta se diferente;

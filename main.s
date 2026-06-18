@@ -27,6 +27,20 @@
 
 .text
 
+# avisar para o montador que essa função está em outro arquivo
+.extern soma_func
+.extern sub_func
+.extern mul_func
+.extern div_func
+.extern fat_func
+.extern inverso_func
+.extern sqrt_func
+.extern exponenciacao_func
+.extern log_func
+.extern arranjo_func
+.extern combinacao_func
+.extern prox_primo_func
+
 recebe_op2:
     pushq %rbp
     movq %rsp, %rbp
@@ -44,56 +58,7 @@ recebe_op2:
     pop %rbp
     ret
 
-soma:
-    call recebe_op2
-
-    # soma em double
-    movsd op1, %xmm0
-    movsd op2, %xmm1
-    addsd %xmm1, %xmm0 # resultado
-
-    movq $resul_double, %rdi
-    movq $1, %rax 
-    call printf
-
-    jmp continua
-
-subtracao:
-    call recebe_op2
-
-    movsd op1, %xmm0
-    movsd op2, %xmm1
-    subsd %xmm1, %xmm0 # resultado
-
-    movq $resul_double, %rdi
-    movq $1, %rax
-    call printf
-    
-    jmp continua
-
-divisao:
-    call recebe_op2
-
-    movsd op1, %xmm0
-    movsd op2, %xmm1
-
-    ucomisd const_zero, %xmm1
-    je msg_erro_divisao
-
-    call div_func
-
-    jmp fim_func_double
-
-div_func:
-    pushq %rbp
-    mov %rsp, %rbp
-
-    divsd %xmm1, %xmm0 # resultado
-
-    mov %rbp, %rsp
-    pop %rbp
-    ret
-
+# MENSAGENS DE ERRO
 msg_erro_divisao:
     movq $msg_erro_divisao_zero, %rdi
     xor %rax, %rax
@@ -101,79 +66,11 @@ msg_erro_divisao:
 
     jmp continua
 
-fatorial:
-    movsd op1, %xmm0
-
-    ucomisd const_zero, %xmm0
-    jb msg_erro_neg_frac
-
-    cvttsd2si %xmm0, %rax # double -> inteiro 
-    cvtsi2sd %rax, %xmm1 # inteiro -> double
-    ucomisd %xmm1, %xmm0
-    jne msg_erro_neg_frac # se n forem iguais, tinha decimal
-    
-    movq %rax, %rdi
-
-    call fat_func
-    jmp fim_func_int
-
-fat_func: 
-    pushq %rbp
-    movq %rsp, %rbp 
-
-    movq %rdi, %rcx
-    movq $1, %rax
-
-fat_loop:
-    cmpq $1, %rcx
-    jbe fat_fim
-
-    mulq %rcx
-    decq %rcx
-
-    jmp fat_loop
-
-fat_fim:
-    movq %rbp, %rsp
-    pop %rbp
-    ret
-
 msg_erro_neg_frac:
     movq $msg_erro_neg_ou_frac, %rdi
     xor %rax, %rax
     call printf
     jmp continua
-
-arranjo:
-    call recebe_op2        
-
-    movsd op1, %xmm0
-    
-    ucomisd const_zero, %xmm0 
-    jb msg_erro_neg_frac    
-
-    cvttsd2si %xmm0, %rax  
-    cvtsi2sd %rax, %xmm1       
-    ucomisd %xmm1, %xmm0       
-    jne msg_erro_neg_frac         
-
-    movsd op2, %xmm0
-    
-    ucomisd const_zero, %xmm0
-    jb msg_erro_neg_frac            
-
-    cvttsd2si %xmm0, %rcx   
-    cvtsi2sd %rcx, %xmm1
-    ucomisd %xmm1, %xmm0
-    jne msg_erro_neg_frac  
-
-    # %rax = n, %rcx = r. 
-    cmpq %rcx, %rax            
-    jl msg_erro_n_r        
-
-    call arranjo_func      
-
-    jmp fim_func_int
 
 msg_erro_n_r: 
     movq $msg_erro_n_menor_r, %rdi
@@ -181,136 +78,13 @@ msg_erro_n_r:
     call printf
     jmp continua
 
-arranjo_func:
-    pushq %rbp
-    movq %rsp, %rbp
-
-    # calcula: n!
-    cvttsd2si op1, %rdi    
-    call fat_func           
-    pushq %rax      
-
-    # calcula: n - r
-    cvttsd2si op1, %rax    
-    cvttsd2si op2, %rcx   
-    subq %rcx, %rax        
-    movq %rax, %rdi        
-
-    # calcula: (n-r)!
-    call fat_func          
-    movq %rax, %rcx       
-
-    # divide e obtem resultado do arranjo
-    pop %rax       
-    xor %rdx, %rdx         
-    divq %rcx              
-             
-    movq %rbp, %rsp
-    pop %rbp
-    ret                    
-
-logaritmo: 
-    call recebe_op2
-    
-    movsd op1, %xmm1 # xmm1 = logaritmando
-    movsd op2, %xmm0 # xmm0 = base
-
-    ucomisd const_zero, %xmm1 # funciona como cmpq só que para números ponto flutuante de 64 bits
-    jbe msg_erro_logaritmo # logaritmando <= 0
-
-    ucomisd const_zero, %xmm0 
-    jbe msg_erro_logaritmo # base <= 0
-    
-    ucomisd const_um, %xmm0 
-    je msg_erro_logaritmo # base == 1
-
-    call log_func
-
-    jmp fim_func_double
-
+               
 msg_erro_logaritmo:
     movq $msg_erro_log, %rdi
     xor %rax, %rax
     call printf
 
     jmp continua
-
-log_func: 
-    pushq %rbp
-    mov %rsp, %rbp
-
-    sub $16, %rsp
-    movsd %xmm0, 0(%rsp) # salva a base em 0(%rsp)
-    movsd %xmm1, 8(%rsp) # salva a base em 8(%rsp)
-
-    fld1 # empilha 1 -> st(0) = 1
-    fldl 0(%rsp) # st(0) -> base, st(1) = 1
-    fyl2x # st(1) = 1 * log2(base) -> resultado vai ficar em st(0)
-
-    fstpl 0(%rsp) # salva log2(base) na memória
-    fld1 # st(0) = 1
-    fdivl 0(%rsp) # st(0) = 1.0 / log2(base)
-
-    fldl 8(%rsp) # st(0) = valor, st(1) = 1.0 / log2(base)
-    fyl2x # st(1) = (1 / log2(base)) * log2(valor) -> st(0) recebe o resultado log_base(valor)
-
-    fstpl 0(%rsp) # salva o resultado na memória
-    movsd 0(%rsp), %xmm0 # move o resultado de volta para o registrador %xmm0
-
-    mov %rbp, %rsp
-    pop %rbp
-    ret
-
-combinacao:
-    call recebe_op2
-
-    movsd op1, %xmm0
-    
-    ucomisd const_zero, %xmm0 
-    jb msg_erro_neg_frac    
-
-    cvttsd2si %xmm0, %rax  
-    cvtsi2sd %rax, %xmm1       
-    ucomisd %xmm1, %xmm0       
-    jne msg_erro_neg_frac         
-
-    movsd op2, %xmm0
-    
-    ucomisd const_zero, %xmm0
-    jb msg_erro_neg_frac            
-
-    cvttsd2si %xmm0, %rcx   
-    cvtsi2sd %rcx, %xmm1
-    ucomisd %xmm1, %xmm0
-    jne msg_erro_neg_frac  
-
-    # %rax = n, %rcx = r. 
-    cmpq %rcx, %rax            
-    jl msg_erro_n_r     
-
-    call combinacao_func
-
-    jmp fim_func_int
-
-combinacao_func:
-    pushq %rbp
-    mov %rsp, %rbp
-
-    call arranjo_func
-    pushq %rax
-
-    cvttsd2si op2, %rdi
-    call fat_func
-    movq %rax, %rcx
-
-    pop %rax
-    xor %rdx, %rdx
-    divq %rcx
-    
-    mov %rbp, %rsp
-    pop %rbp
-    ret
-    
 
 fim_func_int:
     movq $resul_int, %rdi
@@ -320,117 +94,6 @@ fim_func_int:
 
     jmp continua
 
-inverso:
-    movsd op1, %xmm0
-    
-    ucomisd const_zero, %xmm0
-    je msg_erro_divisao
-
-    call inverso_func
-
-    jmp fim_func_double
-
-inverso_func:
-    pushq %rbp
-    mov %rsp, %rbp
-
-    movsd %xmm0, %xmm1
-
-    movsd const_um, %xmm0
-
-    call div_func
-
-    mov %rbp, %rsp
-    pop %rbp
-    ret
-
-multiplicacao:
-    call recebe_op2
-
-    movsd op1, %xmm0
-    movsd op2, %xmm1
-    
-    call mul_func
-
-    jmp fim_func_double
-
-mul_func:
-    pushq %rbp
-    mov %rsp, %rbp
-
-    mulsd %xmm1, %xmm0
-
-    mov %rbp, %rsp
-    pop %rbp
-    ret
-
-exponenciacao:
-    call recebe_op2
-
-    call exponenciacao_func
-
-    jmp fim_func_double
-
-exponenciacao_func:
-    pushq %rbp
-    mov %rsp, %rbp
-
-    cvttsd2si op2, %rcx
-    
-    xor %r8, %r8 # guardar a flag para saber se é negativo ou não
-
-    cmpq $0, %rcx
-    jge prepara_calc # pula se for >= 0
-
-    negq %rcx
-    movq $1, %r8 # se for negativo, coloca 1 no reg da flag 
-
-prepara_calc:
-    movsd const_um, %xmm0 # acumulador que começa em 1
-    movsd op1, %xmm1 # recebe a base
-
-    cmpq $0, %rcx
-    je inverte  
-
-loop_exp:
-    call mul_func
-
-    decq %rcx
-    jnz loop_exp
-
-inverte:
-    cmpq $1, %r8
-    jne fim_exp
-
-    movsd const_um, %xmm2
-    divsd %xmm0, %xmm2
-    movsd %xmm2, %xmm0
-
-fim_exp:
-    mov %rbp, %rsp
-    pop %rbp
-    ret
-
-sqrt:
-    movsd op1, %xmm0
-
-    ucomisd const_zero, %xmm0
-    jl msg_erro_raiz
-
-    call sqrt_func
-
-    jmp fim_func_double
-
-sqrt_func: 
-    pushq %rbp
-    mov %rsp, %rbp
-
-    sqrtsd %xmm0, %xmm0 # resultado
-
-    mov %rbp, %rsp
-    pop %rbp
-    ret
-
 msg_erro_raiz:
    movq $msg_erro_raiz_negativo, %rdi
    xor %rax, %rax
@@ -438,75 +101,7 @@ msg_erro_raiz:
 
    jmp continua
 
-eh_primo_func:
-    push %rbp
-    mov %rsp, %rbp
-
-    movq $1, %r8 # 1 -> considera o número como primo
-
-    cmpq $1, %rdi
-    jle nao_primo # um número <= 1 não é primo
-
-    cmpq $2, %rdi
-    je primo_fim # 2 é primo
-
-    movq %rdi, %r9 # coloca o numero em r9
-    shrq $1, %r9 # divide r9 por 2, deslocando um bit à direita
-
-    movq $2, %rcx # inicia os divisores em 2
-
-primo_loop:
-    cmpq %r9, %rcx
-    ja primo_fim # rcx > n/2
-
-    movq %rdi, %rax # n -> rax
-    xor %rdx, %rdx
-    divq %rcx # quociente -> rax, resto -> rdx
-
-    cmpq $0, %rdx 
-    je nao_primo # se o resto da divisão for zero, há divisor
-
-    incq %rcx
-    jmp primo_loop
-
-nao_primo:
-    movq $0, %r8 # sinal que não é primo
-
-primo_fim:
-    mov %rbp, %rsp
-    pop %rbp
-    ret
-
-prox_primo:
-    cvttsd2si op1, %rdi
-
-    call prox_primo_func
-
-    jmp fim_func_int
-
-prox_primo_func:
-    push %rbp
-    mov %rsp, %rbp
-
-prox_primo_loop:
-    push %rdi # salvar rdi na pilha
-
-    call eh_primo_func
-
-    pop %rdi
-
-    cmpq $1, %r8
-    je achou_primo
-
-    incq %rdi
-    jmp prox_primo_loop
-
-achou_primo:
-    movq %rdi, %rax
-
-    mov %rbp, %rsp
-    pop %rbp
-    ret
+# POSSÍVEIS FINAIS
 
 fim_func_double:
     movq $resul_double, %rdi
@@ -616,11 +211,190 @@ inicio:
     mov $0, %rdi
     syscall
 
+# SWITCH CASE DAS OPERAÇÕES
+soma:
+    call recebe_op2
 
-
+    # soma em double
+    movsd op1, %xmm0
+    movsd op2, %xmm1
     
+    call soma_func
 
+    jmp fim_func_double
 
+subtracao:
+    call recebe_op2
+
+    movsd op1, %xmm0
+    movsd op2, %xmm1
+
+    call sub_func
+
+    jmp fim_func_double
+
+divisao:
+    call recebe_op2
+
+    movsd op1, %xmm0
+    movsd op2, %xmm1
+
+    ucomisd const_zero, %xmm1
+    je msg_erro_divisao
+
+    call div_func
+
+    jmp fim_func_double
+
+multiplicacao:
+    call recebe_op2
+
+    movsd op1, %xmm0
+    movsd op2, %xmm1
+    
+    call mul_func
+
+    jmp fim_func_double
+
+fatorial:
+    movsd op1, %xmm0
+
+    ucomisd const_zero, %xmm0
+    jb msg_erro_neg_frac
+
+    cvttsd2si %xmm0, %rax # double -> inteiro 
+    cvtsi2sd %rax, %xmm1 # inteiro -> double
+    ucomisd %xmm1, %xmm0
+    jne msg_erro_neg_frac # se n forem iguais, tinha decimal
+    
+    movq %rax, %rdi
+
+    call fat_func
+    jmp fim_func_int
+
+inverso:
+    movsd op1, %xmm0
+    
+    ucomisd const_zero, %xmm0
+    je msg_erro_divisao
+
+    call inverso_func
+
+    jmp fim_func_double
+
+sqrt:
+    movsd op1, %xmm0
+
+    ucomisd const_zero, %xmm0
+    jl msg_erro_raiz
+
+    call sqrt_func
+
+    jmp fim_func_double
+
+logaritmo: 
+    call recebe_op2
+    
+    movsd op1, %xmm1 # xmm1 = logaritmando
+    movsd op2, %xmm0 # xmm0 = base
+
+    ucomisd const_zero, %xmm1 # funciona como cmpq só que para números ponto flutuante de 64 bits
+    jbe msg_erro_logaritmo # logaritmando <= 0
+
+    ucomisd const_zero, %xmm0 
+    jbe msg_erro_logaritmo # base <= 0
+    
+    ucomisd const_um, %xmm0 
+    je msg_erro_logaritmo # base == 1
+
+    call log_func
+
+    jmp fim_func_double
+
+exponenciacao:
+    call recebe_op2
+
+    movsd op1, %xmm0
+    movsd op2, %xmm1
+
+    call exponenciacao_func
+
+    jmp fim_func_double
+
+arranjo:
+    call recebe_op2        
+
+    movsd op1, %xmm0
+    
+    ucomisd const_zero, %xmm0 
+    jb msg_erro_neg_frac    
+
+    cvttsd2si %xmm0, %rax  
+    cvtsi2sd %rax, %xmm1       
+    ucomisd %xmm1, %xmm0       
+    jne msg_erro_neg_frac         
+
+    movsd op2, %xmm0
+    
+    ucomisd const_zero, %xmm0
+    jb msg_erro_neg_frac            
+
+    cvttsd2si %xmm0, %rcx   
+    cvtsi2sd %rcx, %xmm1
+    ucomisd %xmm1, %xmm0
+    jne msg_erro_neg_frac  
+
+    # %rax = n, %rcx = r. 
+    cmpq %rcx, %rax            
+    jl msg_erro_n_r        
+
+    movq %rax, %rdi # 1 parametro -> n
+    movq %rcx, %rsi # 2 parametro -> r
+
+    call arranjo_func      
+
+    jmp fim_func_int
+    
+combinacao:
+    call recebe_op2
+
+    movsd op1, %xmm0
+    
+    ucomisd const_zero, %xmm0 
+    jb msg_erro_neg_frac    
+
+    cvttsd2si %xmm0, %rax  
+    cvtsi2sd %rax, %xmm1       
+    ucomisd %xmm1, %xmm0       
+    jne msg_erro_neg_frac         
+
+    movsd op2, %xmm0
+    
+    ucomisd const_zero, %xmm0
+    jb msg_erro_neg_frac            
+
+    cvttsd2si %xmm0, %rcx   
+    cvtsi2sd %rcx, %xmm1
+    ucomisd %xmm1, %xmm0
+    jne msg_erro_neg_frac  
+
+    # %rax = n, %rcx = r. 
+    cmpq %rcx, %rax            
+    jl msg_erro_n_r     
+
+    movq %rax, %rdi # 1 parametro -> n
+    movq %rcx, %rsi # 2 parametro -> r
+    
+    call combinacao_func
+
+    jmp fim_func_int
+
+prox_primo:
+    cvttsd2si op1, %rdi
+
+    call prox_primo_func
+
+    jmp fim_func_int
 
 
 
