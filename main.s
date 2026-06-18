@@ -5,6 +5,9 @@
     in_sim: .asciz "Digite a operação desejada: "
     msg_op2: .asciz "Digite o Operando 2: " 
     msg_continua: .asciz "Deseja realizar outra operação? (s/n): "
+    msg_erro_divisao_zero: .asciz "Não é possivel dividir um número por zero!\n"
+    msg_erro_raiz_negativo: .asciz "Não é possível realizar a raiz quadrada com número negativo!\n"
+    msg_erro_inverso_zero: .asciz "Não é possível realizar o inverso de zero!\n"
 
     fmt_op: .asciz "%lf"
     fmt_sim: .asciz " %c" # precisa ignorar o enter, por isso o espaço
@@ -68,6 +71,9 @@ subtracao:
 divisao:
     call recebe_op2
 
+    cmpq $0, op2 
+    je msg_erro_divisao
+
     movsd op1, %xmm0
     movsd op2, %xmm1
 
@@ -84,6 +90,12 @@ div_func:
     mov %rbp, %rsp
     pop %rbp
     ret
+
+msg_erro_divisao:
+    movq $msg_erro_divisao_zero, %rdi
+    call printf
+
+    jmp continua
 
 fatorial:
     cvttsd2si op1, %rdi
@@ -223,6 +235,9 @@ fim_func_int:
     jmp continua
 
 inverso:
+    cmpq $0, op1
+    je msg_erro_inverso
+
     movsd op1, %xmm0
 
     call inverso_func
@@ -242,6 +257,12 @@ inverso_func:
     mov %rbp, %rsp
     pop %rbp
     ret
+
+msg_erro_inverso:
+    movq $msg_erro_inverso_zero, %rdi
+    call printf
+
+    jmp continua
 
 
 multiplicacao:
@@ -312,6 +333,9 @@ fim_exp:
     ret
 
 sqrt:
+    cmpq $0, op1
+    jl msg_erro_raiz
+
     call sqrt_func
 
     jmp fim_func_double
@@ -326,6 +350,11 @@ sqrt_func:
     pop %rbp
     ret
 
+msg_erro_raiz:
+   movq $msg_erro_raiz_negativo, %rdi
+   call printf
+
+   jmp continua
 
 // eh_primo:
 //     call primo_func

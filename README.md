@@ -19,10 +19,29 @@ o `-lm` pode ser utilizado quando precisa-se linkar funções matemáticas
 - c : Para calcular a quantidade de combinações simples;
 - l: para o logaritmo do primeiro operando na base do segundo operando;
 
+### Verificações feitas:
+- Na operação de divisão, quando o divisor for igual a zero, deve-se informar que não é
+possível realizar a operação;
+- Na operação raiz quadrada deve-se informar que não é possível realizar a operação
+quando o operando for negativo;
+- Na operação do inverso do número deve-se informar que não é possível realizar a
+operação quando o número for 0;
+
 ### A fazer? 
 - p: calcular o próximo primo maior ou igual ao número;
 - Todas as verificações
 
-
+## Conteudos:
+Os tipos de saltos condicionais mais comuns são:
+○ JE: salta se igual;
+○ JNE: salta se diferente;
+○ JG: Salta se maior;
+○ JGE: Salta se maior ou igual;
+○ JL:salta se menor;
+○ JLE: salta se menor ou igual;
+○ JA: Salta se maior (comparação para inteiros sem sinal);
+○ JAE: Salta se maior ou igual (comparação para inteiros sem sinal);
+○ JB: salta se menor (comparação para inteiros sem sinal);
+○ JBE: salta se menor ou igual (comparação para inteiros sem sinal);
 
 
