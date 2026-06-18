@@ -27,6 +27,8 @@ possível realizar a operação;
 quando o operando for negativo;
 - Na operação do inverso do número deve-se informar que não é possível realizar a
 operação quando o número for 0;
+- Na operação de logaritmo (“l”), o logaritmando deve ser maior que 0 e a base um
+número positivo diferente de 1.
 
 ### A fazer? 
 

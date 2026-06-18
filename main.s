@@ -9,6 +9,8 @@
     msg_erro_raiz_negativo: .asciz "Não é possível realizar a raiz quadrada com número negativo!\n"
     msg_erro_inverso_zero: .asciz "Não é possível realizar o inverso de zero!\n"
     msg_erro_log: .asciz "Base e/ou logaritmando inválidos!\n"
+    msg_erro_neg_frac: .asciz "A operação não aceita operandos negativos ou fracionários\n"
+    msg_erro_n_menor_r: .asciz "O valor de 'n' deve ser maior ou igual ao valor de 'r'!\n"
 
     fmt_op: .asciz "%lf"
     fmt_sim: .asciz " %c" # precisa ignorar o enter, por isso o espaço
@@ -100,10 +102,19 @@ msg_erro_divisao:
     jmp continua
 
 fatorial:
-    cvttsd2si op1, %rdi
+    movsd op1, %xmm0
+
+    ucomisd const_zero, %xmm0
+    jb msg_erro_fatorial 
+
+    cvttsd2si %xmm0, %rax # double -> inteiro 
+    cvtsi2sd %rax, %xmm1 # inteiro -> double
+    ucomisd %xmm1, %xmm0
+    jne msg_erro_fatorial # se n forem iguais, tinha decimal
+    
+    movq %rax, %rdi
 
     call fat_func
-
     jmp fim_func_int
 
 fat_func: 
@@ -126,6 +137,12 @@ fat_fim:
     movq %rbp, %rsp
     pop %rbp
     ret
+
+msg_erro_fatorial:
+    movq $msg_erro_neg_frac, %rdi
+    xor %rax, %rax
+    call printf
+    jmp continua
 
 
 arranjo:
