@@ -19,6 +19,9 @@ o `-lm` pode ser utilizado quando precisa-se linkar funções matemáticas
 - c : Para calcular a quantidade de combinações simples;
 - l: para o logaritmo do primeiro operando na base do segundo operando;
 
+### A fazer? 
+- p: calcular o próximo primo maior ou igual ao número;
+- Todas as verificações
 
 
 

@@ -12,8 +12,8 @@
     resul_int: .asciz "O resultado da operação é: %ld\n"
  
 .bss
-    .lcomm op1, 8 # operador 1
-    .lcomm op2, 8 # operador 2
+    .lcomm op1, 16 # operador 1
+    .lcomm op2, 16 # operador 2
     .lcomm sim, 1 # simbolo da operação
 
 .section .rodata
@@ -22,7 +22,7 @@
 .text
 
 recebe_op2:
-    push %rbp
+    pushq %rbp
     movq %rsp, %rbp
 
     # recebe o operando 2 
@@ -76,7 +76,7 @@ divisao:
     jmp fim_func_double
 
 div_func:
-    push %rbp
+    pushq %rbp
     mov %rsp, %rbp
 
     divsd %xmm1, %xmm0 # resultado
@@ -93,7 +93,7 @@ fatorial:
     jmp fim_func_int
 
 fat_func: 
-    push %rbp
+    pushq %rbp
     movq %rsp, %rbp 
 
     movq %rdi, %rcx
@@ -123,13 +123,13 @@ arranjo:
     jmp fim_func_int
 
 arranjo_func:
-    push %rbp
+    pushq %rbp
     movq %rsp, %rbp
 
     #Calcula: n!
     cvttsd2si op1, %rdi    
     call fat_func           
-    push %rax      
+    pushq %rax      
 
     #Calcula: n - r
     cvttsd2si op1, %rax    
@@ -161,7 +161,7 @@ logaritmo:
     jmp fim_func_double
 
 log_func: 
-    push %rbp
+    pushq %rbp
     mov %rsp, %rbp
 
     sub $16, %rsp
@@ -195,11 +195,11 @@ combinacao:
     jmp fim_func_int
 
 combinacao_func:
-    push %rbp
+    pushq %rbp
     mov %rsp, %rbp
 
     call arranjo_func
-    push %rax
+    pushq %rax
 
     cvttsd2si op2, %rdi
     call fat_func
@@ -230,7 +230,7 @@ inverso:
     jmp fim_func_double
 
 inverso_func:
-    push %rbp
+    pushq %rbp
     mov %rsp, %rbp
 
     movsd %xmm0, %xmm1
@@ -255,7 +255,7 @@ multiplicacao:
     jmp fim_func_double
 
 mul_func:
-    push %rbp
+    pushq %rbp
     mov %rsp, %rbp
 
     mulsd %xmm1, %xmm0
@@ -272,7 +272,7 @@ exponenciacao:
     jmp fim_func_double
 
 exponenciacao_func:
-    push %rbp
+    pushq %rbp
     mov %rsp, %rbp
 
     cvttsd2si op2, %rcx
@@ -317,7 +317,7 @@ sqrt:
     jmp fim_func_double
 
 sqrt_func: 
-    push %rbp
+    pushq %rbp
     mov %rsp, %rbp
 
     sqrtsd op1, %xmm0 # resultado
@@ -333,7 +333,7 @@ sqrt_func:
 //     jmp fim_func_int
 
 // eh_primo_func:
-//     push %rbp
+//     pushq %rbp
 //     mov %rsp, %rbp
 
     
@@ -368,7 +368,7 @@ continua:
     syscall
 
 main: 
-    push %rbp
+    pushq %rbp
     movq %rsp, %rbp
 
 inicio:
