@@ -18,6 +18,7 @@ o `-lm` pode ser utilizado quando precisa-se linkar funções matemáticas
 - a : Para calcular a quantidade de arranjos simples;
 - c : Para calcular a quantidade de combinações simples;
 - l: para o logaritmo do primeiro operando na base do segundo operando;
+- p: calcular o próximo primo maior ou igual ao número;
 
 ### Verificações feitas:
 - Na operação de divisão, quando o divisor for igual a zero, deve-se informar que não é
@@ -28,7 +29,7 @@ quando o operando for negativo;
 operação quando o número for 0;
 
 ### A fazer? 
-- p: calcular o próximo primo maior ou igual ao número;
+
 - Todas as verificações
 
 ## Conteudos:

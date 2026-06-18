@@ -8,6 +8,7 @@
     msg_erro_divisao_zero: .asciz "Não é possivel dividir um número por zero!\n"
     msg_erro_raiz_negativo: .asciz "Não é possível realizar a raiz quadrada com número negativo!\n"
     msg_erro_inverso_zero: .asciz "Não é possível realizar o inverso de zero!\n"
+    msg_erro_log: .asciz "Base e/ou logaritmando inválidos!\n"
 
     fmt_op: .asciz "%lf"
     fmt_sim: .asciz " %c" # precisa ignorar o enter, por isso o espaço
@@ -21,6 +22,7 @@
 
 .section .rodata
     const_um: .double 1.0
+    const_zero: .double 0.0
 
 .text
 
@@ -119,8 +121,8 @@ fat_loop:
     decq %rcx
 
     jmp fat_loop
-fat_fim:
 
+fat_fim:
     movq %rbp, %rsp
     pop %rbp
     ret
@@ -138,22 +140,22 @@ arranjo_func:
     pushq %rbp
     movq %rsp, %rbp
 
-    #Calcula: n!
+    # calcula: n!
     cvttsd2si op1, %rdi    
     call fat_func           
     pushq %rax      
 
-    #Calcula: n - r
+    # calcula: n - r
     cvttsd2si op1, %rax    
     cvttsd2si op2, %rcx   
     subq %rcx, %rax        
     movq %rax, %rdi        
 
-    # Calcula: (n-r)!
+    # calcula: (n-r)!
     call fat_func          
     movq %rax, %rcx       
 
-    #Divide e obtem resultado do arranjo
+    # divide e obtem resultado do arranjo
     pop %rax       
     xor %rdx, %rdx         
     divq %rcx              
@@ -165,12 +167,27 @@ arranjo_func:
 logaritmo: 
     call recebe_op2
     
-    movsd op1, %xmm1 # xmm1 = valor
+    movsd op1, %xmm1 # xmm1 = logaritmando
     movsd op2, %xmm0 # xmm0 = base
+
+    ucomisd const_zero, %xmm1 # funciona como cmpq só que para números ponto flutuante de 64 bits
+    jbe msg_erro_logaritmo # logaritmando <= 0
+
+    ucomisd const_zero, %xmm0 
+    jbe msg_erro_logaritmo # base <= 0
+    
+    ucomisd const_um, %xmm0 
+    je msg_erro_logaritmo # base == 1
 
     call log_func
 
     jmp fim_func_double
+
+msg_erro_logaritmo:
+    movq $msg_erro_log, %rdi
+    call printf
+
+    jmp continua
 
 log_func: 
     pushq %rbp
@@ -426,7 +443,6 @@ achou_primo:
     pop %rbp
     ret
 
-
 fim_func_double:
     movq $resul_double, %rdi
     movq $1, %rax
@@ -435,7 +451,6 @@ fim_func_double:
     jmp continua
 
 continua:
-    
     # pergunta se o usuário deseja continuar
     movq $msg_continua, %rdi
     call printf
