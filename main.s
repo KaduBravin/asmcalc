@@ -356,16 +356,77 @@ msg_erro_raiz:
 
    jmp continua
 
-// eh_primo:
-//     call primo_func
+eh_primo_func:
+    push %rbp
+    mov %rsp, %rbp
 
-//     jmp fim_func_int
+    movq $1, %r8 # 1 -> considera o número como primo
 
-// eh_primo_func:
-//     pushq %rbp
-//     mov %rsp, %rbp
+    cmpq $1, %rdi
+    jle nao_primo # um número <= 1 não é primo
 
-    
+    cmpq $2, %rdi
+    je primo_fim # 2 é primo
+
+    movq %rdi, %r9 # coloca o numero em r9
+    shrq $1, %r9 # divide r9 por 2, deslocando um bit à direita
+
+    movq $2, %rcx # inicia os divisores em 2
+
+primo_loop:
+    cmpq %r9, %rcx
+    ja primo_fim # rcx > n/2
+
+    movq %rdi, %rax # n -> rax
+    xor %rdx, %rdx
+    divq %rcx # quociente -> rax, resto -> rdx
+
+    cmpq $0, %rdx 
+    je nao_primo # se o resto da divisão for zero, há divisor
+
+    incq %rcx
+    jmp primo_loop
+
+nao_primo:
+    movq $0, %r8 # sinal que não é primo
+
+primo_fim:
+    mov %rbp, %rsp
+    pop %rbp
+    ret
+
+prox_primo:
+    cvttsd2si op1, %rdi
+
+    call prox_primo_func
+
+    jmp fim_func_int
+
+prox_primo_func:
+    push %rbp
+    mov %rsp, %rbp
+
+prox_primo_loop:
+    push %rdi # salvar rdi na pilha
+
+    call eh_primo_func
+
+    pop %rdi
+
+    cmpq $1, %r8
+    je achou_primo
+
+    incq %rdi
+    jmp prox_primo_loop
+
+achou_primo:
+    movq %rdi, %rax
+
+    mov %rbp, %rsp
+    pop %rbp
+    ret
+
+
 fim_func_double:
     movq $resul_double, %rdi
     movq $1, %rax
@@ -462,6 +523,11 @@ inicio:
     # l -> logaritmo
     cmpb $'l', %al
     je logaritmo
+
+    # p -> próximo primo
+    cmpb $'p', %al
+    je prox_primo
+
 
 
     # finaliza o programa, caso não for um símbolo certo
