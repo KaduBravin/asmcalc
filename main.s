@@ -7,7 +7,6 @@
     msg_continua: .asciz "Deseja realizar outra operação? (s/n): "
     msg_erro_divisao_zero: .asciz "Não é possivel dividir um número por zero!\n"
     msg_erro_raiz_negativo: .asciz "Não é possível realizar a raiz quadrada com número negativo!\n"
-    msg_erro_inverso_zero: .asciz "Não é possível realizar o inverso de zero!\n"
     msg_erro_log: .asciz "Base e/ou logaritmando inválidos!\n"
     msg_erro_neg_ou_frac: .asciz "A operação não aceita operandos negativos ou fracionários\n"
     msg_erro_n_menor_r: .asciz "O valor de 'n' deve ser maior ou igual ao valor de 'r'!\n"
@@ -75,11 +74,11 @@ subtracao:
 divisao:
     call recebe_op2
 
-    cmpq $0, op2 
-    je msg_erro_divisao
-
     movsd op1, %xmm0
     movsd op2, %xmm1
+
+    ucomisd const_zero, %xmm1
+    je msg_erro_divisao
 
     call div_func
 
@@ -231,6 +230,7 @@ logaritmo:
 
 msg_erro_logaritmo:
     movq $msg_erro_log, %rdi
+    xor %rax, %rax
     call printf
 
     jmp continua
@@ -321,10 +321,10 @@ fim_func_int:
     jmp continua
 
 inverso:
-    cmpq $0, op1
-    je msg_erro_inverso
-
     movsd op1, %xmm0
+    
+    ucomisd const_zero, %xmm0
+    je msg_erro_divisao
 
     call inverso_func
 
@@ -343,13 +343,6 @@ inverso_func:
     mov %rbp, %rsp
     pop %rbp
     ret
-
-msg_erro_inverso:
-    movq $msg_erro_inverso_zero, %rdi
-    call printf
-
-    jmp continua
-
 
 multiplicacao:
     call recebe_op2
@@ -419,7 +412,9 @@ fim_exp:
     ret
 
 sqrt:
-    cmpq $0, op1
+    movsd op1, %xmm0
+
+    ucomisd const_zero, %xmm0
     jl msg_erro_raiz
 
     call sqrt_func
@@ -430,7 +425,7 @@ sqrt_func:
     pushq %rbp
     mov %rsp, %rbp
 
-    sqrtsd op1, %xmm0 # resultado
+    sqrtsd %xmm0, %xmm0 # resultado
 
     mov %rbp, %rsp
     pop %rbp
@@ -438,6 +433,7 @@ sqrt_func:
 
 msg_erro_raiz:
    movq $msg_erro_raiz_negativo, %rdi
+   xor %rax, %rax
    call printf
 
    jmp continua
