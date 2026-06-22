@@ -11,14 +11,14 @@
     msg_erro_neg_ou_frac: .asciz "A operação não aceita operandos negativos ou fracionários\n"
     msg_erro_n_menor_r: .asciz "O valor de 'n' deve ser maior ou igual ao valor de 'r'!\n"
 
-    fmt_op: .asciz "%lf"
+    fmt_op: .asciz "%lf"  
     fmt_sim: .asciz " %c" # precisa ignorar o enter, por isso o espaço
     resul_double: .asciz "O resultado da operação é: %lf\n"
     resul_int: .asciz "O resultado da operação é: %ld\n"
  
 .bss
-    .lcomm op1, 16 # operador 1
-    .lcomm op2, 16 # operador 2
+    .lcomm op1, 8 # operador 1
+    .lcomm op2, 8 # operador 2
     .lcomm sim, 1 # simbolo da operação
 
 .section .rodata
@@ -86,14 +86,6 @@ msg_erro_logaritmo:
 
     jmp continua
 
-fim_func_int:
-    movq $resul_int, %rdi
-    movq %rax, %rsi
-    xor %rax, %rax
-    call printf
-
-    jmp continua
-
 msg_erro_raiz:
    movq $msg_erro_raiz_negativo, %rdi
    xor %rax, %rax
@@ -108,6 +100,14 @@ fim_func_double:
     movq $1, %rax
     call printf
     
+    jmp continua
+
+fim_func_int:
+    movq $resul_int, %rdi
+    movq %rax, %rsi
+    xor %rax, %rax
+    call printf
+
     jmp continua
 
 continua:
@@ -202,8 +202,6 @@ inicio:
     # p -> próximo primo
     cmpb $'p', %al
     je prox_primo
-
-
 
     # finaliza o programa, caso não for um símbolo certo
     pop %rbp
@@ -384,7 +382,7 @@ combinacao:
 
     movq %rax, %rdi # 1 parametro -> n
     movq %rcx, %rsi # 2 parametro -> r
-    
+
     call combinacao_func
 
     jmp fim_func_int
