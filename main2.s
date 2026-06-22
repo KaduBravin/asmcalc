@@ -37,7 +37,7 @@ inicio:
 
     # separar o op1
     leaq buffer(%rip), %rdi # %rdi aponta para o início da string
-    call parse_float # %xmm0 -> valor, %rdi -> operador
+    call converte_expressao # %xmm0 -> valor, %rdi -> operador
 
     # salva o op1 na pilha
     movsd %xmm0, op1(%rip) 
@@ -111,7 +111,7 @@ recebe_op2:
     pushq %rbp
     movq %rsp, %rbp
 
-    call parse_float
+    call converte_expressao
 
     movq %rbp, %rsp
     pop %rbp
@@ -134,7 +134,7 @@ continua:
     syscall
 
 # sai %xmm0 -> double com sinal e %rdi -> ponteiro onde parou de ler, tem q incrementar dps
-parse_float:
+converte_expressao:
     push %rbp
     mov %rsp, %rbp
     sub $16, %rsp # dois espaços para as variáveis q iremos usar
@@ -144,48 +144,48 @@ parse_float:
     movq $0, %r14 # flag de negativo -> 0
 
     cmpb $'-', (%rdi) # compara o - com a posição q o rdi tá apontando
-    jne parse_int_part # se n for negativo, n precisa fazer nd
+    jne converte_parte_inteira # se n for negativo, n precisa fazer nd
     
     # se for negativo
     movq $1, %r14
     incq %rdi # tava em -, vai para o num
 
-parse_int_part:
+converte_parte_inteira:
     movzbq (%rdi), %rcx # pega o byte do digito e armazena em rcx
     
     # verificando se eh um número
     cmpb $'0', %cl
-    jb check_dot
+    jb verifica_ponto
     cmpb $'9', %cl
-    ja check_dot
+    ja verifica_ponto
 
     andb $0x0F, %cl # ascii para decimal
     mulq %r8 # acc *= 10
     addq %rcx, %rax # acc += digito
     
     incq %rdi
-    jmp parse_int_part
+    jmp converte_parte_inteira
 
-check_dot:
+verifica_ponto:
     # passa o q tá em acc para a fpu (no primeiro slot)
     movq %rax, -8(%rbp) # n dá pra passar direto, tem que colocar na pilha primeiro
     fildq -8(%rbp)        
 
     # vericica ponto do decimal
     cmpb $'.', %cl
-    jne fim_parse
+    jne fim_conversao
 
     incq %rdi
     movq $1, %r9 # %r9 vai ser o divisor
 
 
-parse_frac_part:
+converte_parte_fracionaria:
     # verifica se é número
     movzbq (%rdi), %rcx
     cmpb $'0', %cl
-    jb fim_parse  
+    jb fim_conversao  
     cmpb $'9', %cl
-    ja fim_parse
+    ja fim_conversao
 
     # multiplica o nosso divisor atual por 10
     movq %r9, %rax
@@ -204,9 +204,9 @@ parse_frac_part:
     faddp # st(0) = acumulador + st(0)
 
     incq %rdi
-    jmp parse_frac_part
+    jmp converte_parte_fracionaria
 
-fim_parse:
+fim_conversao:
    # verifica o sinal
     cmpq $1, %r14             
     jne desempilha
