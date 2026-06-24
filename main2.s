@@ -15,6 +15,12 @@
     .lcomm buffer, 1024
     .lcomm op1, 8 # operador 1
 
+    .lcomm formulas, 832 # buffer que armazena variáveis e funções
+
+    .lcomm char_x, 1 # letra do parametro f(a) -> a
+    .lcomm valor_x, 8 # guarda o valor do parametro f(12) -> 12
+
+
 .section .rodata
     const_um: .double 1.0
     const_zero: .double 0.0
@@ -28,7 +34,10 @@ main:
     push %rbp
     movq %rsp, %rbp
 
-inicio:
+continua:
+    # limpa a variável de parâmetro da rodada anterior
+    movb  $0, char_x(%rip)
+
     movq $0, %rax  # 0 -> read
     movq $0, %rdi # 0 > stdin
     leaq buffer(%rip), %rsi  
@@ -37,6 +46,33 @@ inicio:
 
     # separar o op1
     leaq buffer(%rip), %rdi # %rdi aponta para o início da string
+
+    # verifica se é de 'a' a 'z'
+    movzbq (%rdi), %rcx
+    cmpb $'a', %cl
+    jb avalia_matematica # se n for letra     
+    cmpb $'z', %cl
+    ja avalia_matematica
+
+    # chamada ou definição
+    cmpb $'(', 1(%rdi)
+    jne avalia_matematica # não é chamada de função
+    #TODO: verifica atribuição
+
+    # "letra(letra)
+    movzbq 2(%rdi), %r8 # verifica dentro do parenteses
+    cmpb $'a', %r8b
+    jb executa_funcao  # ex: a(12)
+    cmpb $'z', %r8b
+    ja executa_funcao
+
+    cmpb $'=', 4(%rdi)
+    jne executa_funcao
+
+    # aqui iremos salvar uma função
+    jmp salva_funcao          
+
+avalia_matematica:
     call converte_expressao # %xmm0 -> valor, %rdi -> operador
 
     # salva o op1 na pilha
@@ -44,7 +80,13 @@ inicio:
 
     movzbq (%rdi), %r13 # %r13 -> operador
     incq %rdi
-    
+
+    cmpb $10, %r13b  # (\n), apenas imprime o operando
+    je fim_func_double
+    // cmpb $0, %r13b            # Se for Nulo (\0), apenas imprime
+    // je fim_func_double
+
+
     # + -> soma
     cmpb $'+', %r13b
     je soma
@@ -90,11 +132,7 @@ inicio:
     // je prox_primo
 
 
-    # finaliza o programa, caso não for um símbolo certo
-    pop %rbp
-    mov $60, %rax
-    mov $0, %rdi
-    syscall
+    jmp continua
 
 soma:
     call recebe_op2
@@ -126,12 +164,38 @@ fim_func_double:
     
     jmp continua
 
-continua:
-    # finaliza o programa
-    pop %rbp
-    mov $60, %rax
-    mov $0, %rdi
+salva_funcao:
+    # (letra - 'a') * 32
+    subb $'a', %cl
+    imulq $32, %rcx
+    leaq formulas(%rip), %rsi
+    addq %rcx, %rsi  
+
+    addq $5, %rdi # pula o '='
+
+copia_loop:
+    movb (%rdi), %al 
+
+    cmpb $10, %al
+    je copia_fim
+
+    // cmpb $0, %al
+    // je copia_fim
+
+    movb %al, (%rsi)
+    incq %rdi
+    incq %rsi
+    jmp copia_loop
+
+copia_fim:
+    movb $0, (%rsi) # finaliza a string com Nulo
+    movq $1, %rax
+    movq $1, %rdi
+    leaq msg_salva(%rip), %rsi
+    movq $len_msg_salva, %rdx
     syscall
+    jmp continua
+
 
 # sai %xmm0 -> double com sinal e %rdi -> ponteiro onde parou de ler, tem q incrementar dps
 converte_expressao:
