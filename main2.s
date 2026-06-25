@@ -86,7 +86,6 @@ avalia_matematica:
     // cmpb $0, %r13b            # Se for Nulo (\0), apenas imprime
     // je fim_func_double
 
-
     # + -> soma
     cmpb $'+', %r13b
     je soma
@@ -171,13 +170,17 @@ salva_funcao:
     leaq formulas(%rip), %rsi
     addq %rcx, %rsi  
 
-    addq $5, %rdi # pula o '='
+    movb 2(%rdi), %al # salva a letra do parâmetro
+    movb %al, (%rsi)
+    incq %rsi
+
+    addq $5, %rdi # pula até o '='
 
 copia_loop:
     movb (%rdi), %al 
 
     cmpb $10, %al
-    je copia_fim
+    je continua
 
     // cmpb $0, %al
     // je copia_fim
@@ -187,14 +190,33 @@ copia_loop:
     incq %rsi
     jmp copia_loop
 
-copia_fim:
-    movb $0, (%rsi) # finaliza a string com Nulo
-    movq $1, %rax
-    movq $1, %rdi
-    leaq msg_salva(%rip), %rsi
-    movq $len_msg_salva, %rdx
-    syscall
-    jmp continua
+executa_funcao:
+    # o offset da função chamada
+    subb $'a', %cl
+    imulq $32, %rcx
+    pushq %rcx # guarda o offset na pilha
+
+    # resgata qual a letra do parâmtetro dessa função
+    leaq formulas(%rip), %r8
+    addq %rcx, %r8
+    movzbq (%r8), %r9 # pega o byte 0 do slot (a letra do parâmetro)
+    movb %r9b, char_x(%rip) # salva em char_x
+
+    # pegando o número da chamada
+    addq $2, %rdi             
+    call converte_expressao  
+    movsd %xmm0, valor_x(%rip)# Salva o 12.0 pronto na variável 'valor_x'
+    incq %rdi                 # Pula o ')'
+
+    # redirecionar a leitura para a fórmula salva na memória
+    popq %rcx # pega o offset de volta
+    leaq formulas(%rip), %rdi 
+    addq %rcx, %rdi           
+    incq %rdi # pula o byte do parâmetro e e vai na fórmula
+
+    # devolve o controle para o avaliador principal
+    jmp avalia_matematica
+
 
 
 # sai %xmm0 -> double com sinal e %rdi -> ponteiro onde parou de ler, tem q incrementar dps
@@ -208,11 +230,24 @@ converte_expressao:
     movq $0, %r14 # flag de negativo -> 0
 
     cmpb $'-', (%rdi) # compara o - com a posição q o rdi tá apontando
-    jne converte_parte_inteira # se n for negativo, n precisa fazer nd
+    jne verifica_variavel_dinamica # se n for negativo, n precisa fazer nd
     
     # se for negativo
     movq $1, %r14
     incq %rdi # tava em -, vai para o num
+
+verifica_variavel_dinamica:
+    movzbq (%rdi), %r10
+    cmpb char_x(%rip), %r10b # a letra atual é o parâmetro
+    jne converte_parte_inteira # se não for, continua a ler como se fosse número
+
+    # se for a letra for o parametro
+    movsd valor_x(%rip), %xmm0
+    movsd %xmm0, -8(%rbp)
+    fldl -8(%rbp) 
+    
+    incq %rdi # pula a letra do parâmetro
+    jmp fim_conversao # vai direto pro final
 
 converte_parte_inteira:
     movzbq (%rdi), %rcx # pega o byte do digito e armazena em rcx
@@ -241,7 +276,6 @@ verifica_ponto:
 
     incq %rdi
     movq $1, %r9 # %r9 vai ser o divisor
-
 
 converte_parte_fracionaria:
     # verifica se é número
