@@ -9,11 +9,11 @@
 
     # teste
     fmt_out: .asciz "%lf\n"
+    fmt_int: .asciz "%ld\n"
 
 
 .bss
     .lcomm buffer, 1024
-    .lcomm op1, 8 # operador 1
 
     .lcomm formulas, 832 # buffer que armazena variáveis e funções
 
@@ -36,7 +36,7 @@ main:
 
 continua:
     # limpa a variável de parâmetro da rodada anterior
-    movb  $0, char_x(%rip)
+    movb $0, char_x(%rip)
 
     movq $0, %rax  # 0 -> read
     movq $0, %rdi # 0 > stdin
@@ -53,6 +53,10 @@ continua:
     jb avalia_matematica # se n for letra     
     cmpb $'z', %cl
     ja avalia_matematica
+
+    # atribuição
+    cmpb $'=', 1(%rdi)
+    je atribuir
 
     # chamada ou definição
     cmpb $'(', 1(%rdi)
@@ -75,74 +79,63 @@ continua:
 avalia_matematica:
     call converte_expressao # %xmm0 -> valor, %rdi -> operador
 
-    # salva o op1 na pilha
-    movsd %xmm0, op1(%rip) 
+    movsd %xmm0, %xmm2
 
     movzbq (%rdi), %r13 # %r13 -> operador
     incq %rdi
 
     cmpb $10, %r13b  # (\n), apenas imprime o operando
     je fim_func_double
-    // cmpb $0, %r13b            # Se for Nulo (\0), apenas imprime
-    // je fim_func_double
 
     # + -> soma
     cmpb $'+', %r13b
     je soma
 
-    // # - -> subtração
-    // cmpb $'-', %r13b
-    // je subtracao
+    # - -> subtração
+    cmpb $'-', %r13b
+    je subtracao
 
-    // # / -> divisão
-    // cmpb $'/', %r13b
-    // je divisao
+    # / -> divisão
+    cmpb $'/', %r13b
+    je divisao
     
-    // # * -> multiplicação
-    // cmpb $'*', %r13b
-    // je multiplicacao
+    # * -> multiplicação
+    cmpb $'*', %r13b
+    je multiplicacao
 
-    // # r -> raiz quadrada
-    // cmpb $'r', %r13b
-    // je sqrt
+    # r -> raiz quadrada
+    cmpb $'r', %r13b
+    je sqrt
 
-    // # i -> inverso
-    // cmpb $'i', %r13b
-    // je inverso
+    # i -> inverso
+    cmpb $'i', %r13b
+    je inverso
 
-    // # ^ -> exponenciação 
-    // cmpb $'^', %r13b
-    // je exponenciacao
+    # ^ -> exponenciação 
+    cmpb $'^', %r13b
+    je exponenciacao
 
-    // # ! -> fatorial
-    // cmpb $'!', %r13b
-    // je fatorial
+    # ! -> fatorial
+    cmpb $'!', %r13b
+    je fatorial
 
-    // # a -> arranjo
-    // cmpb $'a', %r13b
-    // je arranjo
+    # a -> arranjo
+    cmpb $'a', %r13b
+    je arranjo
 
-    // # c -> combinação
-    // cmpb $'c', %r13b
-    // je combinacao
+    # c -> combinação
+    cmpb $'c', %r13b
+    je combinacao
 
-    // # p -> próximo primo
-    // cmpb $'p', %r13b
-    // je prox_primo
+    # l -> logaritmo
+    cmpb $'l', %al
+    je logaritmo
 
+    # p -> próximo primo
+    cmpb $'p', %r13b
+    je prox_primo
 
     jmp continua
-
-soma:
-    call recebe_op2
-
-    # soma em double
-    movsd %xmm0, %xmm1 
-    movsd op1, %xmm0
-    
-    call soma_func
-
-    jmp fim_func_double
 
 recebe_op2:
     pushq %rbp
@@ -154,6 +147,223 @@ recebe_op2:
     pop %rbp
     ret
 
+# MENSAGENS DE ERRO
+msg_erro_divisao:
+    movq $msg_erro_divisao_zero, %rdi
+    xor %rax, %rax
+    call printf
+
+    jmp continua
+
+msg_erro_neg_frac:
+    movq $msg_erro_neg_ou_frac, %rdi
+    xor %rax, %rax
+    call printf
+    jmp continua
+
+msg_erro_n_r: 
+    movq $msg_erro_n_menor_r, %rdi
+    xor %rax, %rax
+    call printf
+    jmp continua
+
+               
+msg_erro_logaritmo:
+    movq $msg_erro_log, %rdi
+    xor %rax, %rax
+    call printf
+
+    jmp continua
+
+msg_erro_raiz:
+   movq $msg_erro_raiz_negativo, %rdi
+   xor %rax, %rax
+   call printf
+
+   jmp continua
+
+soma:
+
+    call recebe_op2
+
+    # soma em double
+    movsd %xmm0, %xmm1 #op2
+    movsd %xmm2, %xmm0
+    
+    call soma_func
+
+    jmp fim_func_double
+
+
+subtracao:
+    call recebe_op2
+
+    movsd %xmm0, %xmm1
+    movsd %xmm2, %xmm0
+
+    call sub_func
+
+    jmp fim_func_double
+
+divisao:
+    call recebe_op2
+
+    movsd %xmm0, %xmm1
+    movsd %xmm2, %xmm0
+
+    ucomisd const_zero, %xmm1
+    je msg_erro_divisao
+
+    call div_func
+
+    jmp fim_func_double
+
+multiplicacao:
+    call recebe_op2
+
+    movsd %xmm0,  %xmm1
+    movsd %xmm2, %xmm0
+    
+    call mul_func
+
+    jmp fim_func_double
+
+fatorial:
+    movsd %xmm2, %xmm0
+
+    ucomisd const_zero, %xmm0
+    jb msg_erro_neg_frac
+
+    cvttsd2si %xmm0, %rax # double -> inteiro 
+    cvtsi2sd %rax, %xmm1 # inteiro -> double
+    ucomisd %xmm1, %xmm0
+    jne msg_erro_neg_frac # se n forem iguais, tinha decimal
+    
+    movq %rax, %rdi
+
+    call fat_func
+    jmp fim_func_int
+
+inverso:
+    movsd %xmm2, %xmm0
+    
+    ucomisd const_zero, %xmm0
+    je msg_erro_divisao
+
+    call inverso_func
+
+    jmp fim_func_double
+
+sqrt:
+    movsd %xmm2, %xmm0
+
+    ucomisd const_zero, %xmm0
+    jl msg_erro_raiz
+
+    call sqrt_func
+
+    jmp fim_func_double
+
+logaritmo: 
+    call recebe_op2
+    
+    movsd %xmm0, %xmm1 # xmm1 = logaritmando
+    movsd %xmm2, %xmm0 # xmm0 = base
+
+    ucomisd const_zero, %xmm1 # funciona como cmpq só que para números ponto flutuante de 64 bits
+    jbe msg_erro_logaritmo # logaritmando <= 0
+
+    ucomisd const_zero, %xmm0 
+    jbe msg_erro_logaritmo # base <= 0
+    
+    ucomisd const_um, %xmm0 
+    je msg_erro_logaritmo # base == 1
+
+    call log_func
+
+    jmp fim_func_double
+
+exponenciacao:
+    call recebe_op2
+
+    movsd %xmm0, %xmm1
+    movsd %xmm2, %xmm0
+
+    call exponenciacao_func
+
+    jmp fim_func_double
+
+arranjo:
+    call recebe_op2        
+
+    
+    ucomisd const_zero, %xmm2 
+    jb msg_erro_neg_frac    
+
+    cvttsd2si %xmm2, %rax  
+    cvtsi2sd %rax, %xmm1       
+    ucomisd %xmm1, %xmm2       
+    jne msg_erro_neg_frac         
+
+    
+    ucomisd const_zero, %xmm0
+    jb msg_erro_neg_frac            
+
+    cvttsd2si %xmm0, %rcx   
+    cvtsi2sd %rcx, %xmm1
+    ucomisd %xmm1, %xmm0
+    jne msg_erro_neg_frac  
+
+    # %rax = n, %rcx = r. 
+    cmpq %rcx, %rax            
+    jl msg_erro_n_r        
+
+    movq %rax, %rdi # 1 parametro -> n
+    movq %rcx, %rsi # 2 parametro -> r
+
+    call arranjo_func      
+
+    jmp fim_func_int
+    
+combinacao:
+    call recebe_op2
+
+    
+    ucomisd const_zero, %xmm2
+    jb msg_erro_neg_frac    
+
+    cvttsd2si %xmm2, %rax  
+    cvtsi2sd %rax, %xmm1       
+    ucomisd %xmm1, %xmm2       
+    jne msg_erro_neg_frac         
+
+    ucomisd const_zero, %xmm0
+    jb msg_erro_neg_frac            
+
+    cvttsd2si %xmm0, %rcx   
+    cvtsi2sd %rcx, %xmm1
+    ucomisd %xmm1, %xmm0
+    jne msg_erro_neg_frac  
+
+    # %rax = n, %rcx = r. 
+    cmpq %rcx, %rax            
+    jl msg_erro_n_r     
+
+    movq %rax, %rdi # 1 parametro -> n
+    movq %rcx, %rsi # 2 parametro -> r
+
+    call combinacao_func
+
+    jmp fim_func_int
+
+prox_primo:
+    cvttsd2si %xmm2, %rdi
+
+    call prox_primo_func
+
+    jmp fim_func_int
+
+
 # POSSÍVEIS FINAIS
 
 fim_func_double:
@@ -162,6 +372,26 @@ fim_func_double:
     call printf
     
     jmp continua
+
+fim_func_int:
+    movq $fmt_int, %rdi
+    movq %rax, %rsi
+    call printf
+
+    jmp continua
+
+atribuir:
+    subb $'a', %cl
+    imulq $32, %rcx
+    leaq formulas(%rip), %rsi
+    addq %rcx, %rsi  
+
+    movb (%rdi), %al # salva a letra do parâmetro
+    movb %al, (%rsi)
+    incq %rsi
+
+    addq $2, %rdi
+    jmp copia_loop
 
 salva_funcao:
     # (letra - 'a') * 32
@@ -181,9 +411,6 @@ copia_loop:
 
     cmpb $10, %al
     je continua
-
-    // cmpb $0, %al
-    // je copia_fim
 
     movb %al, (%rsi)
     incq %rdi
