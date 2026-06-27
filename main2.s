@@ -2,15 +2,18 @@
 
 .data
     msg_erro_divisao_zero: .asciz "Não é possivel dividir um número por zero!\n"
+    len_erro_div = .- msg_erro_divisao_zero
     msg_erro_raiz_negativo: .asciz "Não é possível realizar a raiz quadrada com número negativo!\n"
+    len_erro_raiz_negativo = .- msg_erro_raiz_negativo
     msg_erro_log: .asciz "Base e/ou logaritmando inválidos!\n"
+    len_erro_log = .- msg_erro_log
     msg_erro_neg_ou_frac: .asciz "A operação não aceita operandos negativos ou fracionários\n"
+    len_erro_neg_ou_frac = .- msg_erro_neg_ou_frac
     msg_erro_n_menor_r: .asciz "O valor de 'n' deve ser maior ou igual ao valor de 'r'!\n"
+    len_erro_n_menor_r = .- msg_erro_n_menor_r
 
-    # teste
-    fmt_out: .asciz "%lf\n"
-    fmt_int: .asciz "%ld\n"
-
+    ponto: .ascii "."
+    quebra_linha: .ascii "\n"
 
 .bss
     .lcomm buffer, 1024
@@ -24,11 +27,45 @@
 .section .rodata
     const_um: .double 1.0
     const_zero: .double 0.0
+    const_dez: .double 10.0
 
 .text
 
 # avisar para o montador que essa função está em outro arquivo
 .extern soma_func
+
+print_string:
+    mov $1, %rax
+    movq $1, %rdi
+    syscall
+    ret
+
+print_int:
+    push %rbp
+    mov %rsp, %rbp
+    sub $32, %rsp
+
+    movq $10, %rcx # divisor base 10
+    movq %rbp, %rsi # ponteiro para o final do buffer
+    decq %rsi
+    movb $0, (%rsi)
+
+    testq
+
+imprime_int_buffer: 
+    # calcular tamanho da string gerada
+    movq %rbp, %rdx
+    subq %rsi, %rdx
+    decq %rdx
+
+    movq $1, %rax
+    movq $1, %rdi
+    syscall
+
+    mov %rbp, %rsp
+    pop %rbp
+    ret
+
 
 main:
     push %rbp
@@ -409,10 +446,10 @@ salva_funcao:
 copia_loop:
     movb (%rdi), %al 
 
+    movb %al, (%rsi) 
     cmpb $10, %al
     je continua
 
-    movb %al, (%rsi)
     incq %rdi
     incq %rsi
     jmp copia_loop
@@ -466,15 +503,34 @@ converte_expressao:
 verifica_variavel_dinamica:
     movzbq (%rdi), %r10
     cmpb char_x(%rip), %r10b # a letra atual é o parâmetro
-    jne converte_parte_inteira # se não for, continua a ler como se fosse número
+    je carrega_parametro # se for, vai para o carrega_parametro
 
-    # se for a letra for o parametro
-    movsd valor_x(%rip), %xmm0
+    # se n for parametro e nem letra
+    cmpb $'a', %r10b
+    jb converte_parte_inteira
+    cmpb $'z', %r10b
+    ja converte_parte_inteira
+
+    # se for uma letra
+    movq %r10, %rcx
+    subb $'a', %cl
+    imulq $32, %rcx
+    leaq formulas(%rip), %r9
+    addq %rcx, %r9
+
+    pushq %r14 # preserva o sinal
+    pushq %rdi # preserva o ponteiro atual
+
+    leaq 1(%r9), %rdi 
+    call converte_expressao
+
+    popq %rdi
+    popq %r14
+    incq %rdi
+
     movsd %xmm0, -8(%rbp)
     fldl -8(%rbp) 
-    
-    incq %rdi # pula a letra do parâmetro
-    jmp fim_conversao # vai direto pro final
+    jmp fim_conversao
 
 converte_parte_inteira:
     movzbq (%rdi), %rcx # pega o byte do digito e armazena em rcx
@@ -491,6 +547,15 @@ converte_parte_inteira:
     
     incq %rdi
     jmp converte_parte_inteira
+
+carrega_parametro: 
+    # se for a letra for o parametro
+    movsd valor_x(%rip), %xmm0
+    movsd %xmm0, -8(%rbp)
+    fldl -8(%rbp) 
+    
+    incq %rdi # pula a letra do parâmetro
+    jmp fim_conversao # vai direto pro final
 
 verifica_ponto:
     # passa o q tá em acc para a fpu (no primeiro slot)
