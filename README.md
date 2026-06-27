@@ -69,4 +69,3 @@ Os tipos de saltos condicionais mais comuns são:
 ○ JB: salta se menor (comparação para inteiros sem sinal);
 ○ JBE: salta se menor ou igual (comparação para inteiros sem sinal);
 
-

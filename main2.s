@@ -50,13 +50,31 @@ print_int:
     decq %rsi
     movb $0, (%rsi)
 
-    testq
+    # tratamento para o número 0
+    testq %rax, %rax
+    jnz converte_int_loop
+    decq %rsi
+    movb $'0', (%rsi)
+    jmp imprime_int_buffer
+
+
+converte_int_loop:
+    testq %rax, %rax
+    jz imprime_int_buffer
+
+    xor %rdx, %rdx
+    divq %rcx          
+    addb $'0', %dl      
+
+    decq %rsi # move ponteiro pra trás
+    movb %dl, (%rsi) # salva o char
+    jmp converte_int_loop
 
 imprime_int_buffer: 
     # calcular tamanho da string gerada
     movq %rbp, %rdx
     subq %rsi, %rdx
-    decq %rdx
+    decq %rdx # retirando o nulo
 
     movq $1, %rax
     movq $1, %rdi
@@ -66,6 +84,39 @@ imprime_int_buffer:
     pop %rbp
     ret
 
+print_double:
+    push %rbp
+    mov %rsp, %rbp
+    sub $16, %rsp
+
+    # pega a parte inteira e imprime
+    cvttsd2si %xmm0, %rax
+    movq %rax, -8(%rbp)  # salva a parte inteira para subtrair depois
+    call print_int 
+
+    leaq ponto(%rip), %rsi
+    movq $1, %rdx
+    call print_string
+
+    cvtsi2sd -8(%rbp), %xmm1
+    subsd %xmm1, %xmm0
+
+    movq $4, %r12  # contador 
+
+fracionaria_loop:
+    mulsd const_dez(%rip), %xmm0  # multiplica por 10
+    cvttsd2si %xmm0, %rax         # pega o novo inteiro (o dígito)
+    movq %rax, -8(%rbp)
+    call print_int
+    cvtsi2sd -8(%rbp), %xmm1
+    subsd %xmm1, %xmm0
+
+    decq %r12
+    jnz fracionaria_loop
+
+    mov %rbp, %rsp
+    pop %rbp
+    ret
 
 main:
     push %rbp
@@ -186,38 +237,40 @@ recebe_op2:
 
 # MENSAGENS DE ERRO
 msg_erro_divisao:
-    movq $msg_erro_divisao_zero, %rdi
-    xor %rax, %rax
-    call printf
+    leaq msg_erro_divisao_zero(%rip), %rsi
+    movq $len_erro_div, %rdx
+    call print_string
 
     jmp continua
 
 msg_erro_neg_frac:
-    movq $msg_erro_neg_ou_frac, %rdi
-    xor %rax, %rax
-    call printf
+    leaq msg_erro_neg_ou_frac(%rip), %rsi
+    movq $len_erro_neg_ou_frac, %rdx
+    call print_string
+
     jmp continua
 
 msg_erro_n_r: 
-    movq $msg_erro_n_menor_r, %rdi
-    xor %rax, %rax
-    call printf
+    leaq msg_erro_n_menor_r(%rip), %rsi
+    movq $len_erro_n_menor_r, %rdx
+    call print_string
+
     jmp continua
 
                
 msg_erro_logaritmo:
-    movq $msg_erro_log, %rdi
-    xor %rax, %rax
-    call printf
+    leaq msg_erro_log(%rip), %rsi
+    movq $len_erro_log, %rdx
+    call print_string
 
     jmp continua
 
 msg_erro_raiz:
-   movq $msg_erro_raiz_negativo, %rdi
-   xor %rax, %rax
-   call printf
+    leaq msg_erro_raiz_negativo(%rip), %rsi
+    movq $len_erro_raiz_negativo, %rdx
+    call print_string
 
-   jmp continua
+    jmp continua
 
 soma:
 
@@ -404,17 +457,21 @@ prox_primo:
 # POSSÍVEIS FINAIS
 
 fim_func_double:
-    movq $fmt_out, %rdi
-    movq $1, %rax
-    call printf
+    call print_double
+
+    leaq quebra_linha(%rip), %rsi
+    movq $1, %rdx
+    call print_string
     
     jmp continua
 
 fim_func_int:
-    movq $fmt_int, %rdi
-    movq %rax, %rsi
-    call printf
+    call print_int
 
+    leaq quebra_linha(%rip), %rsi
+    movq $1, %rdx
+    call print_string
+    
     jmp continua
 
 atribuir:
