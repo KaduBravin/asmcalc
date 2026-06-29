@@ -113,6 +113,119 @@ msg_erro_raiz:
 
    jmp continua
 
+
+# FUNÇÕES DE VALIDAÇÃO
+# retorno: %rax = 1 representa o estado válido e o 0 inválido
+
+# finaliza a validação atual retornando falha 
+# entrada: nenhuma
+# saida: rax = 0 (indica estado inválido)
+estado_invalido:
+    movq $0, %rax
+
+    movq %rbp, %rsp     
+    popq %rbp
+    ret
+
+
+# verifica se o operando em ponto flutuante é igual a zero
+# entrada: xmm0 - número em ponto flutuante a ser verificado
+# saida: rax = 1 se for diferente de zero, ou salta para estado_invalido (rax = 0) se for igual a zero
+verifica_zero:
+    pushq %rbp
+    movq %rsp, %rbp
+
+    ucomisd const_zero(%rip), %xmm0
+    je estado_invalido
+    movq $1, %rax
+    
+    movq %rbp, %rsp
+    popq %rbp
+    ret
+
+
+# verifica se o operando em ponto flutuante é negativo
+# entrada: xmm0 - número em ponto flutuante a ser verificado
+# saida: rax = 1 se for maior ou igual a zero, ou salta para estado_invalido (rax = 0) se for menor que zero
+verifica_negativo:
+    pushq %rbp
+    movq %rsp, %rbp
+
+    ucomisd const_zero(%rip), %xmm0
+    jb estado_invalido
+    movq $1, %rax
+    
+    movq %rbp, %rsp
+    popq %rbp
+    ret
+
+
+# verifica se o operando em ponto flutuante possui parte fracionária
+# entrada: xmm0 - número em ponto flutuante a ser verificado
+# saida: rax = 1 se for um número inteiro, ou salta para estado_invalido (rax = 0) se tiver decimais
+verifica_inteiro:
+    pushq %rbp
+    movq %rsp, %rbp
+
+    cvttsd2si %xmm0, %rax  # double -> inteiro 
+    cvtsi2sd %rax, %xmm1   # inteiro -> double
+    ucomisd %xmm1, %xmm0       
+    jne estado_invalido    # se n forem iguais, tinha decimal
+    movq $1, %rax
+    
+    movq %rbp, %rsp
+    popq %rbp
+    ret
+
+
+# verifica se o valor de 'n' é maior ou igual ao valor de 'r' para arranjos/combinações
+# entrada: rax - valor inteiro de 'n', rcx - valor inteiro de 'r'
+# saida: rax = 1 se n >= r, ou salta para estado_invalido (rax = 0) se n < r
+verifica_n_maior_r:
+    pushq %rbp
+    movq %rsp, %rbp
+
+    cmpq %rcx, %rax    
+    jl estado_invalido      
+    movq $1, %rax
+    
+    movq %rbp, %rsp
+    popq %rbp
+    ret
+
+
+# verifica se o logaritmando ou a base do logaritmo são estritamente maiores que zero
+# entrada: xmm0 - número em ponto flutuante a ser verificado
+# saida: rax = 1 se for maior que zero, ou salta para estado_invalido (rax = 0) se for menor ou igual a zero
+verifica_logaritmo:
+    pushq %rbp
+    movq %rsp, %rbp
+
+    ucomisd const_zero(%rip), %xmm0 
+    jbe estado_invalido      
+    movq $1, %rax
+    
+    movq %rbp, %rsp
+    popq %rbp
+    ret
+
+
+# verifica se a base do logaritmo é igual a 1 (base inválida)
+# entrada: xmm0 - número em ponto flutuante representando a base
+# saida: rax = 1 se a base for diferente de 1, ou salta para estado_invalido (rax = 0) se for igual a 1
+verifica_base_log:
+    pushq %rbp
+    movq %rsp, %rbp
+
+    ucomisd const_um(%rip), %xmm0 
+    je estado_invalido      
+    movq $1, %rax
+    
+    movq %rbp, %rsp
+    pop %rbp
+    ret
+
+
 # POSSÍVEIS FINAIS
 
 # imprime o resultado de uma operacao com retorno em ponto flutuante
@@ -284,11 +397,13 @@ subtracao:
 divisao:
     call recebe_op2
 
+    movsd op2(%rip), %xmm0
+    call verifica_zero
+    cmpq $0, %rax
+    je msg_erro_divisao
+
     movsd op1(%rip), %xmm0
     movsd op2(%rip), %xmm1
-
-    ucomisd const_zero(%rip), %xmm1
-    je msg_erro_divisao
 
     call div_func
 
@@ -314,16 +429,20 @@ multiplicacao:
 fatorial:
     movsd op1(%rip), %xmm0
 
-    ucomisd const_zero(%rip), %xmm0
-    jb msg_erro_neg_frac
+    call verifica_negativo
+    cmpq $0, %rax
+    je msg_erro_neg_frac
 
-    cvttsd2si %xmm0, %rax # double -> inteiro 
-    cvtsi2sd %rax, %xmm1 # inteiro -> double
-    ucomisd %xmm1, %xmm0
-    jne msg_erro_neg_frac # se n forem iguais, tinha decimal
-    
-    movq %rax, %rdi
+    movsd op1(%rip), %xmm0
 
+    call verifica_inteiro
+    cmpq $0, %rax
+    je msg_erro_neg_frac
+
+    movsd op1(%rip), %xmm0
+    cvttsd2si %xmm0, %rdi
+    call fat_func
+   
     call fat_func
     jmp fim_func_int
 
@@ -333,10 +452,12 @@ fatorial:
 # obs: verifica operando zero antes de chamar inverso_func
 inverso:
     movsd op1(%rip), %xmm0
-    
-    ucomisd const_zero(%rip), %xmm0
-    je msg_erro_divisao
 
+    call verifica_zero
+    cmpq $0, %rax
+    je msg_erro_divisao
+    
+    movsd op1(%rip), %xmm0
     call inverso_func
 
     jmp fim_func_double
@@ -348,9 +469,11 @@ inverso:
 sqrt:
     movsd op1(%rip), %xmm0
 
-    ucomisd const_zero(%rip), %xmm0
-    jl msg_erro_raiz
+    call verifica_negativo
+    cmpq $0, %rax
+    je msg_erro_raiz
 
+    movsd op1(%rip), %xmm0
     call sqrt_func
 
     jmp fim_func_double
@@ -365,15 +488,25 @@ logaritmo:
     movsd op1(%rip), %xmm1 # xmm1 = logaritmando
     movsd op2(%rip), %xmm0 # xmm0 = base
 
-    ucomisd const_zero(%rip), %xmm1 
-    jbe msg_erro_logaritmo # logaritmando <= 0
+    # verifica logaritmando
+    movsd op1(%rip), %xmm0
+    call verifica_logaritmo # logaritmando <= 0
+    cmpq $0, %rax
+    je msg_erro_logaritmo
 
-    ucomisd const_zero(%rip), %xmm0 
-    jbe msg_erro_logaritmo # base <= 0
-    
-    ucomisd const_um(%rip), %xmm0 
-    je msg_erro_logaritmo # base == 1
+    # verifica base
+    movsd op2(%rip), %xmm0
+    call verifica_logaritmo # base <= 0
+    cmpq $0, %rax
+    je msg_erro_logaritmo
 
+    movsd op2(%rip), %xmm0
+    call verifica_base_log  # base == 1
+    cmpq $0, %rax
+    je msg_erro_logaritmo
+
+    movsd op1(%rip), %xmm1 # logaritmando
+    movsd op2(%rip), %xmm0 # base
     call log_func
 
     jmp fim_func_double
@@ -398,33 +531,41 @@ exponenciacao:
 arranjo:
     call recebe_op2        
 
+    # verifica op1 (n)
     movsd op1(%rip), %xmm0
+    call verifica_negativo
+    cmpq $0, %rax
+    je msg_erro_neg_frac
     
-    ucomisd const_zero(%rip), %xmm0 
-    jb msg_erro_neg_frac    
+    movsd op1(%rip), %xmm0
+    call verifica_inteiro
+    cmpq $0, %rax
+    je msg_erro_neg_frac
 
-    cvttsd2si %xmm0, %rax  
-    cvtsi2sd %rax, %xmm1       
-    ucomisd %xmm1, %xmm0       
-    jne msg_erro_neg_frac         
-
+    # verifica op2 (r)
     movsd op2(%rip), %xmm0
+    call verifica_negativo
+    cmpq $0, %rax
+    je msg_erro_neg_frac            
     
-    ucomisd const_zero(%rip), %xmm0
-    jb msg_erro_neg_frac            
+    movsd op2(%rip), %xmm0
+    call verifica_inteiro
+    cmpq $0, %rax
+    je msg_erro_neg_frac    
 
-    cvttsd2si %xmm0, %rcx   
-    cvtsi2sd %rcx, %xmm1
-    ucomisd %xmm1, %xmm0
-    jne msg_erro_neg_frac  
-
-    # %rax = n, %rcx = r. 
-    cmpq %rcx, %rax            
-    jl msg_erro_n_r        
-
-    movq %rax, %rdi # 1 parametro -> n
-    movq %rcx, %rsi # 2 parametro -> r
-
+    # verifica se n >= r
+    movsd op1(%rip), %xmm0
+    cvttsd2si %xmm0, %rax  # %rax = n
+    movsd op2(%rip), %xmm0
+    cvttsd2si %xmm0, %rcx  # %rcx = r
+    call verifica_n_maior_r
+    cmpq $0, %rax
+    je msg_erro_n_r
+        
+    movsd op1(%rip), %xmm0
+    cvttsd2si %xmm0, %rdi # %rdi = n
+    movsd op2(%rip), %xmm0
+    cvttsd2si %xmm0, %rsi # %rsi = r
     call arranjo_func      
 
     jmp fim_func_int
@@ -436,33 +577,43 @@ arranjo:
 combinacao:
     call recebe_op2
 
+    # verifica op1 (n)
     movsd op1(%rip), %xmm0
+    call verifica_negativo
+    cmpq $0, %rax
+    je msg_erro_neg_frac    
     
-    ucomisd const_zero(%rip), %xmm0 
-    jb msg_erro_neg_frac    
+    movsd op1(%rip), %xmm0
+    call verifica_inteiro
+    cmpq $0, %rax
+    je msg_erro_neg_frac
 
-    cvttsd2si %xmm0, %rax  
-    cvtsi2sd %rax, %xmm1       
-    ucomisd %xmm1, %xmm0       
-    jne msg_erro_neg_frac         
-
+    
+    # verifica op2 (r)
     movsd op2(%rip), %xmm0
+    call verifica_negativo
+    cmpq $0, %rax
+    je msg_erro_neg_frac            
     
-    ucomisd const_zero(%rip), %xmm0
-    jb msg_erro_neg_frac            
+    movsd op2(%rip), %xmm0
+    call verifica_inteiro
+    cmpq $0, %rax
+    je msg_erro_neg_frac
 
-    cvttsd2si %xmm0, %rcx   
-    cvtsi2sd %rcx, %xmm1
-    ucomisd %xmm1, %xmm0
-    jne msg_erro_neg_frac  
+    # verifica se n >= r
+    movsd op1(%rip), %xmm0
+    cvttsd2si %xmm0, %rax  # %rax = n
+    movsd op2(%rip), %xmm0
+    cvttsd2si %xmm0, %rcx  # %rcx = r
+    call verifica_n_maior_r
+    cmpq $0, %rax
+    je msg_erro_n_r        
 
-    # %rax = n, %rcx = r. 
-    cmpq %rcx, %rax            
-    jl msg_erro_n_r     
-
-    movq %rax, %rdi # 1 parametro -> n
-    movq %rcx, %rsi # 2 parametro -> r
-
+    # Prepara argumentos finais e chama
+    movsd op1(%rip), %xmm0
+    cvttsd2si %xmm0, %rdi # %rdi = n 
+    movsd op2(%rip), %xmm0
+    cvttsd2si %xmm0, %rsi # %rsi = r
     call combinacao_func
 
     jmp fim_func_int
