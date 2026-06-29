@@ -216,6 +216,7 @@ combinacao_func:
     pushq %rbp
     mov %rsp, %rbp
     pushq %r12
+    subq $8, %rsp # realinha em 16 antes dos calls
 
     movq %rsi, %r12 
 
@@ -229,6 +230,8 @@ combinacao_func:
     pop %rax
     xor %rdx, %rdx
     divq %rcx
+    
+    addq $8, %rsp
     
     # restaura registrador callee-saved
     pop %r12
