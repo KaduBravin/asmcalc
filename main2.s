@@ -35,9 +35,15 @@
 .extern soma_func
 
 print_string:
+    push %rbp 
+    mov %rsp, %rbp         
+
     mov $1, %rax
     movq $1, %rdi
     syscall
+
+    mov %rbp, %rsp
+    pop %rbp               
     ret
 
 print_int:
@@ -87,7 +93,10 @@ imprime_int_buffer:
 print_double:
     push %rbp
     mov %rsp, %rbp
-    sub $16, %rsp
+    sub $32, %rsp
+
+    movq %r12, -24(%rbp) # salva r12
+    movsd %xmm0, -16(%rbp) # salva xmm0
 
     # pega a parte inteira e imprime
     cvttsd2si %xmm0, %rax
@@ -98,6 +107,8 @@ print_double:
     movq $1, %rdx
     call print_string
 
+    movsd -16(%rbp), %xmm0 # restaura xmm0
+
     cvtsi2sd -8(%rbp), %xmm1
     subsd %xmm1, %xmm0
 
@@ -105,15 +116,20 @@ print_double:
 
 fracionaria_loop:
     mulsd const_dez(%rip), %xmm0  # multiplica por 10
-    cvttsd2si %xmm0, %rax         # pega o novo inteiro (o dígito)
+    cvttsd2si %xmm0, %rax # pega o novo inteiro (o dígito)
     movq %rax, -8(%rbp)
+
+    movsd %xmm0, -16(%rbp)  # salvar %xmm0 antes do call
     call print_int
+    movsd -16(%rbp), %xmm0  # restaurar %xmm0 após o call
+
     cvtsi2sd -8(%rbp), %xmm1
     subsd %xmm1, %xmm0
 
     decq %r12
     jnz fracionaria_loop
 
+    movq -24(%rbp), %r12 # restaura o r12
     mov %rbp, %rsp
     pop %rbp
     ret
@@ -216,7 +232,7 @@ avalia_matematica:
     je combinacao
 
     # l -> logaritmo
-    cmpb $'l', %al
+    cmpb $'l', %r13b
     je logaritmo
 
     # p -> próximo primo
@@ -301,7 +317,7 @@ divisao:
     movsd %xmm0, %xmm1
     movsd %xmm2, %xmm0
 
-    ucomisd const_zero, %xmm1
+    ucomisd const_zero(%rip), %xmm1
     je msg_erro_divisao
 
     call div_func
@@ -321,7 +337,7 @@ multiplicacao:
 fatorial:
     movsd %xmm2, %xmm0
 
-    ucomisd const_zero, %xmm0
+    ucomisd const_zero(%rip), %xmm0
     jb msg_erro_neg_frac
 
     cvttsd2si %xmm0, %rax # double -> inteiro 
@@ -337,7 +353,7 @@ fatorial:
 inverso:
     movsd %xmm2, %xmm0
     
-    ucomisd const_zero, %xmm0
+    ucomisd const_zero(%rip), %xmm0
     je msg_erro_divisao
 
     call inverso_func
@@ -347,7 +363,7 @@ inverso:
 sqrt:
     movsd %xmm2, %xmm0
 
-    ucomisd const_zero, %xmm0
+    ucomisd const_zero(%rip), %xmm0
     jl msg_erro_raiz
 
     call sqrt_func
@@ -360,13 +376,13 @@ logaritmo:
     movsd %xmm0, %xmm1 # xmm1 = logaritmando
     movsd %xmm2, %xmm0 # xmm0 = base
 
-    ucomisd const_zero, %xmm1 # funciona como cmpq só que para números ponto flutuante de 64 bits
+    ucomisd const_zero(%rip), %xmm1 # funciona como cmpq só que para números ponto flutuante de 64 bits
     jbe msg_erro_logaritmo # logaritmando <= 0
 
-    ucomisd const_zero, %xmm0 
+    ucomisd const_zero(%rip), %xmm0 
     jbe msg_erro_logaritmo # base <= 0
     
-    ucomisd const_um, %xmm0 
+    ucomisd const_um(%rip), %xmm0
     je msg_erro_logaritmo # base == 1
 
     call log_func
@@ -387,7 +403,7 @@ arranjo:
     call recebe_op2        
 
     
-    ucomisd const_zero, %xmm2 
+    ucomisd const_zero(%rip), %xmm2 
     jb msg_erro_neg_frac    
 
     cvttsd2si %xmm2, %rax  
@@ -396,7 +412,7 @@ arranjo:
     jne msg_erro_neg_frac         
 
     
-    ucomisd const_zero, %xmm0
+    ucomisd const_zero(%rip), %xmm0
     jb msg_erro_neg_frac            
 
     cvttsd2si %xmm0, %rcx   
@@ -419,7 +435,7 @@ combinacao:
     call recebe_op2
 
     
-    ucomisd const_zero, %xmm2
+    ucomisd const_zero(%rip), %xmm2
     jb msg_erro_neg_frac    
 
     cvttsd2si %xmm2, %rax  
@@ -427,7 +443,7 @@ combinacao:
     ucomisd %xmm1, %xmm2       
     jne msg_erro_neg_frac         
 
-    ucomisd const_zero, %xmm0
+    ucomisd const_zero(%rip), %xmm0
     jb msg_erro_neg_frac            
 
     cvttsd2si %xmm0, %rcx   
@@ -544,11 +560,13 @@ executa_funcao:
 converte_expressao:
     push %rbp
     mov %rsp, %rbp
-    sub $16, %rsp # dois espaços para as variáveis q iremos usar
+    sub $32, %rsp
+
+    movq %r14, -24(%rbp)
 
     xor %rax, %rax # acc = 0
     movq $10, %r8 # constante 10 para multiplicação e divisão
-    movq $0, %r14 # flag de negativo -> 0
+    movq $0, %r14 # flag de negativo -> 0   
 
     cmpb $'-', (%rdi) # compara o - com a posição q o rdi tá apontando
     jne verifica_variavel_dinamica # se n for negativo, n precisa fazer nd
@@ -665,6 +683,7 @@ desempilha:
     fstpl -8(%rbp)            
     movsd -8(%rbp), %xmm0     
 
+    movq -24(%rbp), %r14 # restaurar r14 callee-saved
     mov %rbp, %rsp
     pop %rbp
     ret
