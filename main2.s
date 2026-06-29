@@ -14,6 +14,7 @@
 
     ponto: .ascii "."
     quebra_linha: .ascii "\n"
+    sinal_menos: .ascii "-"
 
 .bss
     .lcomm buffer, 1024
@@ -50,6 +51,24 @@ print_int:
     push %rbp
     mov %rsp, %rbp
     sub $32, %rsp
+
+    testq %rax, %rax # testa o valor de %rax
+    jns converte_int_inicio # se for positivo ou zero (Jump if Not Sign), pula
+
+    # chegou aqui é negativo
+    pushq %rax # coloca o número na pilha
+
+
+    mov $1, %rax 
+    mov $1, %rdi
+    leaq sinal_menos(%rip), %rsi
+    mov $1, %rdx
+    syscall
+
+    popq %rax # restaura o número
+    negq %rax # inverte o sinal
+
+converte_int_inicio:
 
     movq $10, %rcx # divisor base 10
     movq %rbp, %rsi # ponteiro para o final do buffer
@@ -96,7 +115,23 @@ print_double:
     sub $32, %rsp
 
     movq %r12, -24(%rbp) # salva r12
-    movsd %xmm0, -16(%rbp) # salva xmm0
+
+    ucomisd const_zero(%rip), %xmm0
+    jae double_positivo     # Se %xmm0 >= 0.0, pula direto
+
+    mov $1, %rax
+    mov $1, %rdi
+    leaq sinal_menos(%rip), %rsi
+    mov $1, %rdx
+    syscall
+
+    # inverte o sinal
+    movsd const_zero(%rip), %xmm1
+    subsd %xmm0, %xmm1
+    movsd %xmm1, %xmm0
+
+double_positivo:
+    movsd %xmm0, -16(%rbp)  # salva o xmm0 (já positivado) 
 
     # pega a parte inteira e imprime
     cvttsd2si %xmm0, %rax
