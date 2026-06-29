@@ -2,7 +2,7 @@
 
 .data
     msg_op1: .asciz "Digite o Operando 1: "
-    in_sim: .asciz "Digite a operação desejada: "
+    in_sim: .asciz "Digite a Operação desejada: "
     msg_op2: .asciz "Digite o Operando 2: " 
     msg_continua: .asciz "Deseja realizar outra operação? (s/n): "
     msg_erro_divisao_zero: .asciz "Não é possivel dividir um número por zero!\n"
@@ -46,11 +46,11 @@ recebe_op2:
     movq %rsp, %rbp
 
     # recebe o operando 2 
-    movq $msg_op2, %rdi
+    leaq msg_op2(%rip), %rdi
     call printf
     
-    movq $fmt_op, %rdi
-    movq $op2, %rsi
+    leaq fmt_op(%rip), %rdi
+    leaq op2(%rip), %rsi
     xor %rax, %rax
     call scanf
 
@@ -60,34 +60,36 @@ recebe_op2:
 
 # MENSAGENS DE ERRO
 msg_erro_divisao:
-    movq $msg_erro_divisao_zero, %rdi
+    leaq msg_erro_divisao_zero(%rip), %rdi
     xor %rax, %rax
     call printf
 
     jmp continua
 
 msg_erro_neg_frac:
-    movq $msg_erro_neg_ou_frac, %rdi
+    leaq msg_erro_neg_ou_frac(%rip), %rdi
     xor %rax, %rax
     call printf
+
     jmp continua
 
 msg_erro_n_r: 
-    movq $msg_erro_n_menor_r, %rdi
+    leaq msg_erro_n_menor_r(%rip), %rdi
     xor %rax, %rax
     call printf
+
     jmp continua
 
                
 msg_erro_logaritmo:
-    movq $msg_erro_log, %rdi
+    leaq msg_erro_log(%rip), %rdi
     xor %rax, %rax
     call printf
 
     jmp continua
 
 msg_erro_raiz:
-   movq $msg_erro_raiz_negativo, %rdi
+   leaq msg_erro_raiz_negativo(%rip), %rdi
    xor %rax, %rax
    call printf
 
@@ -96,14 +98,14 @@ msg_erro_raiz:
 # POSSÍVEIS FINAIS
 
 fim_func_double:
-    movq $resul_double, %rdi
+    leaq resul_double(%rip), %rdi
     movq $1, %rax
     call printf
     
     jmp continua
 
 fim_func_int:
-    movq $resul_int, %rdi
+    leaq resul_int(%rip), %rdi
     movq %rax, %rsi
     xor %rax, %rax
     call printf
@@ -112,24 +114,27 @@ fim_func_int:
 
 continua:
     # pergunta se o usuário deseja continuar
-    movq $msg_continua, %rdi
+    leaq msg_continua(%rip), %rdi
     call printf
 
-    movq $fmt_sim, %rdi # formato caracter
-    movq $sim, %rsi
+    leaq fmt_sim(%rip), %rdi # formato caracter
+    leaq sim(%rip), %rsi
     xor %rax, %rax
     call scanf
 
-    movb sim, %al
+    movb sim(%rip), %al
 
     # se for 's', volta para o início do programa
     cmpb $'s', %al
     je inicio
 
-    # finaliza o programa
-    pop %rbp
-    mov $60, %rax
-    mov $0, %rdi
+    jmp fim_programa
+
+fim_programa:
+    movq %rbp, %rsp
+    popq %rbp
+    movq $60, %rax
+    xorq %rdi, %rdi
     syscall
 
 main: 
@@ -138,22 +143,22 @@ main:
 
 inicio:
     # recebe o operando 1
-    movq $msg_op1, %rdi
+    leaq msg_op1(%rip), %rdi
     call printf
-    movq $fmt_op, %rdi
-    movq $op1, %rsi
+    leaq fmt_op(%rip), %rdi
+    leaq op1(%rip), %rsi
     xor %rax, %rax
     call scanf
 
     # recebe o símbolo do operador
-    movq $in_sim, %rdi
+    leaq in_sim(%rip), %rdi
     call printf
-    movq $fmt_sim, %rdi
-    movq $sim, %rsi
+    leaq fmt_sim(%rip), %rdi
+    leaq sim(%rip), %rsi
     xor %rax, %rax
     call scanf
 
-    movb sim, %al
+    movb sim(%rip), %al
 
     # + -> soma
     cmpb $'+', %al
@@ -204,18 +209,16 @@ inicio:
     je prox_primo
 
     # finaliza o programa, caso não for um símbolo certo
-    pop %rbp
-    mov $60, %rax
-    mov $0, %rdi
-    syscall
+    jmp fim_programa
+
 
 # SWITCH CASE DAS OPERAÇÕES
 soma:
     call recebe_op2
 
     # soma em double
-    movsd op1, %xmm0
-    movsd op2, %xmm1
+    movsd op1(%rip), %xmm0
+    movsd op2(%rip), %xmm1
     
     call soma_func
 
@@ -224,8 +227,8 @@ soma:
 subtracao:
     call recebe_op2
 
-    movsd op1, %xmm0
-    movsd op2, %xmm1
+    movsd op1(%rip), %xmm0
+    movsd op2(%rip), %xmm1
 
     call sub_func
 
@@ -234,10 +237,10 @@ subtracao:
 divisao:
     call recebe_op2
 
-    movsd op1, %xmm0
-    movsd op2, %xmm1
+    movsd op1(%rip), %xmm0
+    movsd op2(%rip), %xmm1
 
-    ucomisd const_zero, %xmm1
+    ucomisd const_zero(%rip), %xmm1
     je msg_erro_divisao
 
     call div_func
@@ -247,17 +250,17 @@ divisao:
 multiplicacao:
     call recebe_op2
 
-    movsd op1, %xmm0
-    movsd op2, %xmm1
+    movsd op1(%rip), %xmm0
+    movsd op2(%rip), %xmm1
     
     call mul_func
 
     jmp fim_func_double
 
 fatorial:
-    movsd op1, %xmm0
+    movsd op1(%rip), %xmm0
 
-    ucomisd const_zero, %xmm0
+    ucomisd const_zero(%rip), %xmm0
     jb msg_erro_neg_frac
 
     cvttsd2si %xmm0, %rax # double -> inteiro 
@@ -271,9 +274,9 @@ fatorial:
     jmp fim_func_int
 
 inverso:
-    movsd op1, %xmm0
+    movsd op1(%rip), %xmm0
     
-    ucomisd const_zero, %xmm0
+    ucomisd const_zero(%rip), %xmm0
     je msg_erro_divisao
 
     call inverso_func
@@ -281,9 +284,9 @@ inverso:
     jmp fim_func_double
 
 sqrt:
-    movsd op1, %xmm0
+    movsd op1(%rip), %xmm0
 
-    ucomisd const_zero, %xmm0
+    ucomisd const_zero(%rip), %xmm0
     jl msg_erro_raiz
 
     call sqrt_func
@@ -293,16 +296,16 @@ sqrt:
 logaritmo: 
     call recebe_op2
     
-    movsd op1, %xmm1 # xmm1 = logaritmando
-    movsd op2, %xmm0 # xmm0 = base
+    movsd op1(%rip), %xmm1 # xmm1 = logaritmando
+    movsd op2(%rip), %xmm0 # xmm0 = base
 
-    ucomisd const_zero, %xmm1 # funciona como cmpq só que para números ponto flutuante de 64 bits
+    ucomisd const_zero(%rip), %xmm1 
     jbe msg_erro_logaritmo # logaritmando <= 0
 
-    ucomisd const_zero, %xmm0 
+    ucomisd const_zero(%rip), %xmm0 
     jbe msg_erro_logaritmo # base <= 0
     
-    ucomisd const_um, %xmm0 
+    ucomisd const_um(%rip), %xmm0 
     je msg_erro_logaritmo # base == 1
 
     call log_func
@@ -312,8 +315,8 @@ logaritmo:
 exponenciacao:
     call recebe_op2
 
-    movsd op1, %xmm0
-    movsd op2, %xmm1
+    movsd op1(%rip), %xmm0
+    movsd op2(%rip), %xmm1
 
     call exponenciacao_func
 
@@ -322,9 +325,9 @@ exponenciacao:
 arranjo:
     call recebe_op2        
 
-    movsd op1, %xmm0
+    movsd op1(%rip), %xmm0
     
-    ucomisd const_zero, %xmm0 
+    ucomisd const_zero(%rip), %xmm0 
     jb msg_erro_neg_frac    
 
     cvttsd2si %xmm0, %rax  
@@ -332,9 +335,9 @@ arranjo:
     ucomisd %xmm1, %xmm0       
     jne msg_erro_neg_frac         
 
-    movsd op2, %xmm0
+    movsd op2(%rip), %xmm0
     
-    ucomisd const_zero, %xmm0
+    ucomisd const_zero(%rip), %xmm0
     jb msg_erro_neg_frac            
 
     cvttsd2si %xmm0, %rcx   
@@ -356,9 +359,9 @@ arranjo:
 combinacao:
     call recebe_op2
 
-    movsd op1, %xmm0
+    movsd op1(%rip), %xmm0
     
-    ucomisd const_zero, %xmm0 
+    ucomisd const_zero(%rip), %xmm0 
     jb msg_erro_neg_frac    
 
     cvttsd2si %xmm0, %rax  
@@ -366,9 +369,9 @@ combinacao:
     ucomisd %xmm1, %xmm0       
     jne msg_erro_neg_frac         
 
-    movsd op2, %xmm0
+    movsd op2(%rip), %xmm0
     
-    ucomisd const_zero, %xmm0
+    ucomisd const_zero(%rip), %xmm0
     jb msg_erro_neg_frac            
 
     cvttsd2si %xmm0, %rcx   
@@ -388,16 +391,9 @@ combinacao:
     jmp fim_func_int
 
 prox_primo:
-    cvttsd2si op1, %rdi
+    movsd op1(%rip), %xmm0
+    cvttsd2si %xmm0, %rdi
 
     call prox_primo_func
 
     jmp fim_func_int
-
-
-
-
-
-
-
-

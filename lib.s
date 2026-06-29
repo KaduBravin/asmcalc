@@ -1,4 +1,3 @@
-
 .section .rodata
     const_um: .double 1.0
 
@@ -84,7 +83,7 @@ inverso_func:
 
     movsd %xmm0, %xmm1
 
-    movsd const_um, %xmm0
+    movsd const_um(%rip), %xmm0
 
     call div_func
 
@@ -123,7 +122,7 @@ exponenciacao_func:
     movq $1, %r8 # se for negativo, coloca 1 no reg da flag 
 
 prepara_calc:
-    movsd const_um, %xmm0 # acumulador que começa em 1
+    movsd const_um(%rip), %xmm0 # acumulador que começa em 1
 
     cmpq $0, %rcx
     je inverte  
@@ -138,7 +137,7 @@ inverte:
     cmpq $1, %r8
     jne fim_exp
 
-    movsd const_um, %xmm2
+    movsd const_um(%rip), %xmm2
     divsd %xmm0, %xmm2
     movsd %xmm2, %xmm0
 
