@@ -3,7 +3,9 @@
 
 .text
 
-# função global
+# soma de dois numeros em ponto flutuante
+# entrada: xmm0 - primeiro operando, xmm1 - segundo operando
+# saida: xmm0 - resultado da soma
 .global soma_func
 .type soma_func, @function # diretiva function
 soma_func:
@@ -16,6 +18,9 @@ soma_func:
     pop %rbp
     ret
 
+# subtracao de dois numeros em ponto flutuante
+# entrada: xmm0 - minuendo, xmm1 - subtraendo
+# saida: xmm0 - resultado da subtracao (xmm0 - xmm1)
 .global sub_func
 .type sub_func, @function
 sub_func:
@@ -28,6 +33,9 @@ sub_func:
     pop %rbp
     ret
 
+# multiplicacao de dois numeros em ponto flutuante
+# entrada: xmm0 - primeiro fator, xmm1 - segundo fator
+# saida: xmm0 - resultado da multiplicacao
 .global mul_func
 .type mul_func, @function
 mul_func:
@@ -40,6 +48,10 @@ mul_func:
     pop %rbp
     ret
 
+# divisao de dois numeros em ponto flutuante
+# entrada: xmm0 - dividendo, xmm1 - divisor
+# saida: xmm0 - resultado da divisao (xmm0 / xmm1)
+# obs: nao trata divisor zero, a verificacao e feita antes da chamada
 .global div_func
 .type div_func, @function
 div_func:
@@ -52,6 +64,10 @@ div_func:
     pop %rbp
     ret
 
+# fatorial de um numero inteiro
+# entrada: rdi - numero inteiro nao negativo
+# saida: rax - resultado do fatorial
+# obs: valores acima de 20 estouram o limite de 64 bits
 .global fat_func
 .type fat_func, @function
 fat_func: 
@@ -75,6 +91,10 @@ fat_fim:
     pop %rbp
     ret
 
+# inverso multiplicativo de um numero (1 / x)
+# entrada: xmm0 - numero a inverter
+# saida: xmm0 - resultado (1.0 / xmm0)
+# obs: reaproveita div_func para fazer a divisao
 .global inverso_func
 .type inverso_func, @function
 inverso_func:
@@ -91,6 +111,9 @@ inverso_func:
     pop %rbp
     ret
 
+# raiz quadrada de um numero em ponto flutuante
+# entrada: xmm0 - numero nao negativo
+# saida: xmm0 - resultado da raiz quadrada
 .global sqrt_func
 .type sqrt_func, @function
 sqrt_func: 
@@ -103,6 +126,10 @@ sqrt_func:
     pop %rbp
     ret
 
+# exponenciacao (base elevada a um expoente inteiro)
+# entrada: xmm0 - base, xmm1 - expoente
+# saida: xmm0 - resultado da potencia
+# obs: suporta expoente negativo, invertendo o resultado no final
 .global exponenciacao_func
 .type exponenciacao_func, @function
 exponenciacao_func:
@@ -146,6 +173,10 @@ fim_exp:
     pop %rbp
     ret
 
+# logaritmo de um valor em uma base qualquer
+# entrada: xmm0 - base, xmm1 - logaritmando
+# saida: xmm0 - resultado (log na base dada)
+# obs: usa a fpu e a identidade log_base(x) = log2(x) / log2(base)
 .global log_func
 .type log_func, @function
 log_func: 
@@ -174,6 +205,9 @@ log_func:
     pop %rbp
     ret
 
+# arranjo de n elementos tomados r a r
+# entrada: rdi - n, rsi - r
+# saida: rax - resultado do arranjo n! / (n - r)!
 .global arranjo_func
 .type arranjo_func, @function
 arranjo_func:
@@ -184,7 +218,7 @@ arranjo_func:
     pushq %r12
 
     movq %rdi, %rbx # %rbx = n
-    movq %rsi, %r12 # %r12 = n
+    movq %rsi, %r12 # %r12 = r
   
     call fat_func           
     pushq %rax   
@@ -210,6 +244,10 @@ arranjo_func:
     pop %rbp
     ret     
 
+# combinacao de n elementos tomados r a r
+# entrada: rdi - n, rsi - r
+# saida: rax - resultado da combinacao n! / (r! * (n - r)!)
+# obs: reaproveita arranjo_func e divide pelo fatorial de r
 .global combinacao_func
 .type combinacao_func, @function
 combinacao_func:
@@ -239,6 +277,9 @@ combinacao_func:
     pop %rbp
     ret
 
+# verifica se um numero inteiro é primo
+# entrada: rdi - numero a testar
+# saida: r8 - 1 se for primo, 0 se nao for
 .type eh_primo_func, @function
 eh_primo_func:
     push %rbp
@@ -279,6 +320,10 @@ primo_fim:
     pop %rbp
     ret
 
+# encontra o proximo numero primo a partir de um valor
+# entrada: rdi - valor inicial
+# saida: rax - primeiro primo maior ou igual ao valor inicial
+# obs: chama eh_primo_func em loop ate encontrar um primo
 .global prox_primo_func
 .type prox_primo_func, @function
 prox_primo_func:
