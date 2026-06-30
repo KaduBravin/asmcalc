@@ -136,6 +136,21 @@ print_double:
     mov %rsp, %rbp
     sub $16, %rsp
 
+    ucomisd const_zero(%rip), %xmm0
+    jae print_double_positivo # xmm0 >= 0.0
+
+    # num negativo: imprime o sinal e segue com o valor absoluto
+    mov $1, %rax
+    mov $1, %rdi
+    leaq sinal_menos(%rip), %rsi
+    mov $1, %rdx
+    syscall
+
+    movsd const_zero(%rip), %xmm1
+    subsd %xmm0, %xmm1
+    movsd %xmm1, %xmm0
+
+print_double_positivo:
     movsd %xmm0, -16(%rbp)
 
     # pega a parte inteira e imprime
@@ -359,7 +374,7 @@ msg_erro_raiz:
 # finaliza a validação atual retornando falha 
 # entrada: nenhuma
 # saida: rax = 0 (indica estado inválido)
-estado_invalido:
+
 estado_invalido:
     movq $0, %rax
 
