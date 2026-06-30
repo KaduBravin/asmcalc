@@ -185,7 +185,7 @@ verifica_n_maior_r:
     pushq %rbp
     movq %rsp, %rbp
 
-    cmpq %rcx, %rax    
+    cmpq %rcx, %rax # compara com: %rax - %rcx
     jl estado_invalido      
     movq $1, %rax
     

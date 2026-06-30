@@ -185,7 +185,7 @@ log_func:
 
     sub $16, %rsp
     movsd %xmm0, 0(%rsp) # salva a base em 0(%rsp)
-    movsd %xmm1, 8(%rsp) # salva a base em 8(%rsp)
+    movsd %xmm1, 8(%rsp) # salva o logaritmando em 8(%rsp)
 
     fld1 # empilha 1 -> st(0) = 1
     fldl 0(%rsp) # st(0) -> base, st(1) = 1
@@ -279,7 +279,7 @@ combinacao_func:
 
 # verifica se um numero inteiro é primo
 # entrada: rdi - numero a testar
-# saida: r8 - 1 se for primo, 0 se nao for
+# saida: r8 = 1 se for primo, 0 se nao for
 .type eh_primo_func, @function
 eh_primo_func:
     push %rbp
