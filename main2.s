@@ -371,10 +371,9 @@ msg_erro_raiz:
 # FUNÇÕES DE VALIDAÇÃO
 # retorno: %rax = 1 representa o estado válido e o 0 inválido
 
-# finaliza a validação atual retornando falha 
+# finaliz a a validação atual retornando falha 
 # entrada: nenhuma
 # saida: rax = 0 (indica estado inválido)
-
 estado_invalido:
     movq $0, %rax
 
@@ -846,13 +845,13 @@ converte_expressao:
     movq $0, %r11 # flag de negativo -> 0
 
     cmpb $'-', (%rdi) # compara o - com a posição q o rdi tá apontando
-    jne verifica_variavel_dinamica # se n for negativo, n precisa fazer nd
+    jne verifica_letra_ou_numero # se n for negativo, n precisa fazer nd
     
     # se for negativo
     movq $1, %r11
     incq %rdi # tava em -, vai para o num
 
-verifica_variavel_dinamica:
+verifica_letra_ou_numero:
     movzbq (%rdi), %r10
     cmpb char_x(%rip), %r10b # a letra atual é o parâmetro
     je carrega_parametro # se for, vai para o carrega_parametro
