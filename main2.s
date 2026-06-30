@@ -26,7 +26,6 @@
 
 
 .section .rodata
-    const_um: .double 1.0
     const_zero: .double 0.0
     const_dez: .double 10.0
 
@@ -45,30 +44,38 @@
 .extern arranjo_func
 .extern combinacao_func
 .extern prox_primo_func
+.extern verifica_zero
+.extern verifica_negativo
+.extern verifica_inteiro
+.extern verifica_n_maior_r
+.extern verifica_logaritmo
+.extern verifica_base_log
 
 # imprime uma string na saida padrao via syscall write
 # entrada: rsi - ponteiro para a string, rdx - tamanho em bytes
 # saida: string impressa na tela
+.type print_string, @function
 print_string:
-    push %rbp 
-    mov %rsp, %rbp         
+    pushq %rbp 
+    movq %rsp, %rbp         
 
-    mov $1, %rax
+    movq $1, %rax
     movq $1, %rdi
     syscall
 
-    mov %rbp, %rsp
-    pop %rbp               
+    movq %rbp, %rsp
+    popq %rbp               
     ret
 
 # converte um inteiro de 64 bits para texto e imprime na tela
 # entrada: rax - numero inteiro com sinal
 # saida: numero impresso na tela
 # obs: trata numeros negativos imprimindo o sinal e usando o valor absoluto
+.type print_int, @function
 print_int:
-    push %rbp
-    mov %rsp, %rbp
-    sub $32, %rsp
+    pushq %rbp
+    movq %rsp, %rbp
+    subq $32, %rsp
 
     testq %rax, %rax # testa o valor de %rax
     jns converte_int_inicio # se for positivo ou zero (Jump if Not Sign), pula
@@ -77,10 +84,10 @@ print_int:
     pushq %rax # coloca o número na pilha
 
 
-    mov $1, %rax 
-    mov $1, %rdi
+    movq $1, %rax 
+    movq $1, %rdi
     leaq sinal_menos(%rip), %rsi
-    mov $1, %rdx
+    movq $1, %rdx
     syscall
 
     popq %rax # restaura o número
@@ -105,7 +112,7 @@ converte_int_loop:
     testq %rax, %rax
     jz imprime_int_buffer
 
-    xor %rdx, %rdx
+    xorq %rdx, %rdx
     divq %rcx          
     addb $'0', %dl      
 
@@ -123,27 +130,28 @@ imprime_int_buffer:
     movq $1, %rdi
     syscall
 
-    mov %rbp, %rsp
-    pop %rbp
+    movq %rbp, %rsp
+    popq %rbp
     ret
 
 # imprime um numero em ponto flutuante com 4 casas decimais
 # entrada: xmm0 - numero a imprimir
 # saida: numero impresso na tela no formato inteiro.fracionario
 # obs: trata sinal negativo e preserva r12 (callee) e xmm0 (caller) nas chamadas
+.type print_double, @function
 print_double:
-    push %rbp
-    mov %rsp, %rbp
-    sub $16, %rsp
+    pushq %rbp
+    movq %rsp, %rbp
+    subq $16, %rsp
 
     ucomisd const_zero(%rip), %xmm0
     jae print_double_positivo # xmm0 >= 0.0
 
     # num negativo: imprime o sinal e segue com o valor absoluto
-    mov $1, %rax
-    mov $1, %rdi
+    movq $1, %rax
+    movq $1, %rdi
     leaq sinal_menos(%rip), %rsi
-    mov $1, %rdx
+    movq $1, %rdx
     syscall
 
     movsd const_zero(%rip), %xmm1
@@ -184,15 +192,15 @@ fracionaria_loop:
     decq %r8
     jnz fracionaria_loop
 
-    mov %rbp, %rsp
-    pop %rbp
+    movq %rbp, %rsp
+    popq %rbp
     ret
 
 # ponto de entrada do programa, monta o registro de ativacao
 # entrada: nenhuma
 # saida: nenhuma (cai direto em continua)
 main:
-    push %rbp
+    pushq %rbp
     movq %rsp, %rbp
 
 # le uma linha do usuario e decide se e expressao, atribuicao, definicao ou chamada de funcao
@@ -307,6 +315,7 @@ avalia_matematica:
 # avalia o segundo operando a partir da posicao atual da expressao
 # entrada: rdi - ponteiro para o segundo operando
 # saida: xmm0 - valor do segundo operando, rdi - ponteiro atualizado
+.type recebe_op2, @function
 recebe_op2:
     pushq %rbp
     movq %rsp, %rbp
@@ -314,7 +323,7 @@ recebe_op2:
     call converte_expressao
 
     movq %rbp, %rsp
-    pop %rbp
+    popq %rbp
     ret
 
 # MENSAGENS DE ERRO
@@ -368,111 +377,6 @@ msg_erro_raiz:
     jmp continua
 
 
-# FUNÇÕES DE VALIDAÇÃO
-# retorno: %rax = 1 representa o estado válido e o 0 inválido
-
-# finaliz a a validação atual retornando falha 
-# entrada: nenhuma
-# saida: rax = 0 (indica estado inválido)
-estado_invalido:
-    movq $0, %rax
-
-    movq %rbp, %rsp     
-    popq %rbp
-    ret
-
-# verifica se o operando em ponto flutuante é igual a zero
-# entrada: xmm0 - número em ponto flutuante a ser verificado
-# saida: rax = 1 se for diferente de zero, ou salta para estado_invalido (rax = 0) se for igual a zero
-verifica_zero:
-    pushq %rbp
-    movq %rsp, %rbp
-
-    ucomisd const_zero(%rip), %xmm0
-    je estado_invalido
-    movq $1, %rax
-    
-    movq %rbp, %rsp
-    popq %rbp
-    ret
-
-# verifica se o operando em ponto flutuante é negativo
-# entrada: xmm0 - número em ponto flutuante a ser verificado
-# saida: rax = 1 se for maior ou igual a zero, ou salta para estado_invalido (rax = 0) se for menor que zero
-verifica_negativo:
-    pushq %rbp
-    movq %rsp, %rbp
-
-    ucomisd const_zero(%rip), %xmm0
-    jb estado_invalido
-    movq $1, %rax
-    
-    movq %rbp, %rsp
-    popq %rbp
-    ret
-
-# verifica se o operando em ponto flutuante possui parte fracionária
-# entrada: xmm0 - número em ponto flutuante a ser verificado
-# saida: rax = 1 se for um número inteiro, ou salta para estado_invalido (rax = 0) se tiver decimais
-verifica_inteiro:
-    pushq %rbp
-    movq %rsp, %rbp
-
-    cvttsd2si %xmm0, %rax  # double -> inteiro 
-    cvtsi2sd %rax, %xmm1   # inteiro -> double
-    ucomisd %xmm1, %xmm0       
-    jne estado_invalido    # se n forem iguais, tinha decimal
-    movq $1, %rax
-    
-    movq %rbp, %rsp
-    popq %rbp
-    ret
-
-# verifica se o valor de 'n' é maior ou igual ao valor de 'r' para arranjos/combinações
-# entrada: rax - valor inteiro de 'n', rcx - valor inteiro de 'r'
-# saida: rax = 1 se n >= r, ou salta para estado_invalido (rax = 0) se n < r
-verifica_n_maior_r:
-    pushq %rbp
-    movq %rsp, %rbp
-
-    cmpq %rcx, %rax    
-    jl estado_invalido      
-    movq $1, %rax
-    
-    movq %rbp, %rsp
-    popq %rbp
-    ret
-
-
-# verifica se o logaritmando ou a base do logaritmo são estritamente maiores que zero
-# entrada: xmm0 - número em ponto flutuante a ser verificado
-# saida: rax = 1 se for maior que zero, ou salta para estado_invalido (rax = 0) se for menor ou igual a zero
-verifica_logaritmo:
-    pushq %rbp
-    movq %rsp, %rbp
-
-    ucomisd const_zero(%rip), %xmm0 
-    jbe estado_invalido      
-    movq $1, %rax
-    
-    movq %rbp, %rsp
-    popq %rbp
-    ret
-
-# verifica se a base do logaritmo é igual a 1 (base inválida)
-# entrada: xmm0 - número em ponto flutuante representando a base
-# saida: rax = 1 se a base for diferente de 1, ou salta para estado_invalido (rax = 0) se for igual a 1
-verifica_base_log:
-    pushq %rbp
-    movq %rsp, %rbp
-
-    ucomisd const_um(%rip), %xmm0 
-    je estado_invalido      
-    movq $1, %rax
-    
-    movq %rbp, %rsp
-    pop %rbp
-    ret
 
 # le o segundo operando e soma os dois
 # entrada: xmm2 - primeiro operando
@@ -723,6 +627,11 @@ combinacao:
 # entrada: xmm2 - valor inicial
 # saida: rax - proximo primo, salta para fim_func_int
 prox_primo:
+    movsd %xmm2, %xmm0
+    call verifica_inteiro
+    cmpq $0, %rax
+    je msg_erro_neg_frac
+
     cvttsd2si %xmm2, %rdi
 
     call prox_primo_func
@@ -835,12 +744,13 @@ executa_funcao:
 
 
 # sai %xmm0 -> double com sinal e %rdi -> ponteiro onde parou de ler, tem q incrementar dps
+.type converte_expressao, @function
 converte_expressao:
-    push %rbp
-    mov %rsp, %rbp
-    sub $16, %rsp # dois espaços para as variáveis q iremos usar
+    pushq %rbp
+    movq %rsp, %rbp
+    subq $16, %rsp # dois espaços para as variáveis q iremos usar
 
-    xor %rax, %rax # acc = 0
+    xorq %rax, %rax # acc = 0
     movq $10, %r8 # constante 10 para multiplicação e divisão
     movq $0, %r11 # flag de negativo -> 0
 
@@ -977,7 +887,7 @@ desempilha:
     fstpl -8(%rbp)            
     movsd -8(%rbp), %xmm0     
 
-    mov %rbp, %rsp
-    pop %rbp
+    movq %rbp, %rsp
+    popq %rbp
     ret
 

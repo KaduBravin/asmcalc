@@ -22,8 +22,6 @@
     .lcomm sim, 1 # simbolo da operação
 
 .section .rodata
-    const_um: .double 1.0
-    const_zero: .double 0.0
 
 .text
 
@@ -40,10 +38,17 @@
 .extern arranjo_func
 .extern combinacao_func
 .extern prox_primo_func
+.extern verifica_zero
+.extern verifica_negativo
+.extern verifica_inteiro
+.extern verifica_n_maior_r
+.extern verifica_logaritmo
+.extern verifica_base_log
 
 # le o segundo operando do usuario via scanf
 # entrada: nenhuma
 # saida: op2 - segundo operando preenchido na memoria
+.type recebe_op2, @function
 recebe_op2:
     pushq %rbp
     movq %rsp, %rbp
@@ -54,11 +59,11 @@ recebe_op2:
     
     leaq fmt_op(%rip), %rdi
     leaq op2(%rip), %rsi
-    xor %rax, %rax
+    xorq %rax, %rax
     call scanf
 
     movq %rbp, %rsp
-    pop %rbp
+    popq %rbp
     ret
 
 # MENSAGENS DE ERRO
@@ -68,7 +73,7 @@ recebe_op2:
 # saida: mensagem impressa, salta para continua
 msg_erro_divisao:
     leaq msg_erro_divisao_zero(%rip), %rdi
-    xor %rax, %rax
+    xorq %rax, %rax
     call printf
 
     jmp continua
@@ -78,7 +83,7 @@ msg_erro_divisao:
 # saida: mensagem impressa, salta para continua
 msg_erro_neg_frac:
     leaq msg_erro_neg_ou_frac(%rip), %rdi
-    xor %rax, %rax
+    xorq %rax, %rax
     call printf
 
     jmp continua
@@ -88,7 +93,7 @@ msg_erro_neg_frac:
 # saida: mensagem impressa, salta para continua
 msg_erro_n_r: 
     leaq msg_erro_n_menor_r(%rip), %rdi
-    xor %rax, %rax
+    xorq %rax, %rax
     call printf
 
     jmp continua
@@ -98,7 +103,7 @@ msg_erro_n_r:
 # saida: mensagem impressa, salta para continua
 msg_erro_logaritmo:
     leaq msg_erro_log(%rip), %rdi
-    xor %rax, %rax
+    xorq %rax, %rax
     call printf
 
     jmp continua
@@ -108,122 +113,12 @@ msg_erro_logaritmo:
 # saida: mensagem impressa, salta para continua
 msg_erro_raiz:
    leaq msg_erro_raiz_negativo(%rip), %rdi
-   xor %rax, %rax
+   xorq %rax, %rax
    call printf
 
    jmp continua
 
 
-# FUNÇÕES DE VALIDAÇÃO
-# retorno: %rax = 1 representa o estado válido e o 0 inválido
-
-# finaliza a validação atual retornando falha 
-# entrada: nenhuma
-# saida: rax = 0 (indica estado inválido)
-estado_invalido:
-    movq $0, %rax
-
-    movq %rbp, %rsp     
-    popq %rbp
-    ret
-
-
-# verifica se o operando em ponto flutuante é igual a zero
-# entrada: xmm0 - número em ponto flutuante a ser verificado
-# saida: rax = 1 se for diferente de zero, ou salta para estado_invalido (rax = 0) se for igual a zero
-verifica_zero:
-    pushq %rbp
-    movq %rsp, %rbp
-
-    ucomisd const_zero(%rip), %xmm0
-    je estado_invalido
-    movq $1, %rax
-    
-    movq %rbp, %rsp
-    popq %rbp
-    ret
-
-
-# verifica se o operando em ponto flutuante é negativo
-# entrada: xmm0 - número em ponto flutuante a ser verificado
-# saida: rax = 1 se for maior ou igual a zero, ou salta para estado_invalido (rax = 0) se for menor que zero
-verifica_negativo:
-    pushq %rbp
-    movq %rsp, %rbp
-
-    ucomisd const_zero(%rip), %xmm0
-    jb estado_invalido
-    movq $1, %rax
-    
-    movq %rbp, %rsp
-    popq %rbp
-    ret
-
-
-# verifica se o operando em ponto flutuante possui parte fracionária
-# entrada: xmm0 - número em ponto flutuante a ser verificado
-# saida: rax = 1 se for um número inteiro, ou salta para estado_invalido (rax = 0) se tiver decimais
-verifica_inteiro:
-    pushq %rbp
-    movq %rsp, %rbp
-
-    cvttsd2si %xmm0, %rax  # double -> inteiro 
-    cvtsi2sd %rax, %xmm1   # inteiro -> double
-    ucomisd %xmm1, %xmm0       
-    jne estado_invalido    # se n forem iguais, tinha decimal
-    movq $1, %rax
-    
-    movq %rbp, %rsp
-    popq %rbp
-    ret
-
-
-# verifica se o valor de 'n' é maior ou igual ao valor de 'r' para arranjos/combinações
-# entrada: rax - valor inteiro de 'n', rcx - valor inteiro de 'r'
-# saida: rax = 1 se n >= r, ou salta para estado_invalido (rax = 0) se n < r
-verifica_n_maior_r:
-    pushq %rbp
-    movq %rsp, %rbp
-
-    cmpq %rcx, %rax # compara com: %rax - %rcx
-    jl estado_invalido      
-    movq $1, %rax
-    
-    movq %rbp, %rsp
-    popq %rbp
-    ret
-
-
-# verifica se o logaritmando ou a base do logaritmo são estritamente maiores que zero
-# entrada: xmm0 - número em ponto flutuante a ser verificado
-# saida: rax = 1 se for maior que zero, ou salta para estado_invalido (rax = 0) se for menor ou igual a zero
-verifica_logaritmo:
-    pushq %rbp
-    movq %rsp, %rbp
-
-    ucomisd const_zero(%rip), %xmm0 
-    jbe estado_invalido      
-    movq $1, %rax
-    
-    movq %rbp, %rsp
-    popq %rbp
-    ret
-
-
-# verifica se a base do logaritmo é igual a 1 (base inválida)
-# entrada: xmm0 - número em ponto flutuante representando a base
-# saida: rax = 1 se a base for diferente de 1, ou salta para estado_invalido (rax = 0) se for igual a 1
-verifica_base_log:
-    pushq %rbp
-    movq %rsp, %rbp
-
-    ucomisd const_um(%rip), %xmm0 
-    je estado_invalido      
-    movq $1, %rax
-    
-    movq %rbp, %rsp
-    pop %rbp
-    ret
 
 
 # POSSÍVEIS FINAIS
@@ -244,7 +139,7 @@ fim_func_double:
 fim_func_int:
     leaq resul_int(%rip), %rdi
     movq %rax, %rsi
-    xor %rax, %rax
+    xorq %rax, %rax
     call printf
 
     jmp continua
@@ -259,7 +154,7 @@ continua:
 
     leaq fmt_sim(%rip), %rdi # formato caracter
     leaq sim(%rip), %rsi
-    xor %rax, %rax
+    xorq %rax, %rax
     call scanf
 
     movb sim(%rip), %al
@@ -296,7 +191,7 @@ inicio:
     call printf
     leaq fmt_op(%rip), %rdi
     leaq op1(%rip), %rsi
-    xor %rax, %rax
+    xorq %rax, %rax
     call scanf
 
     # recebe o símbolo do operador
@@ -304,7 +199,7 @@ inicio:
     call printf
     leaq fmt_sim(%rip), %rdi
     leaq sim(%rip), %rsi
-    xor %rax, %rax
+    xorq %rax, %rax
     call scanf
 
     movb sim(%rip), %al
@@ -621,6 +516,12 @@ combinacao:
 # entrada: op1 - valor inicial
 # saida: rax - proximo primo, salta para fim_func_int
 prox_primo:
+    movsd op1(%rip), %xmm0
+
+    call verifica_inteiro
+    cmpq $0, %rax
+    je msg_erro_neg_frac
+
     movsd op1(%rip), %xmm0
     cvttsd2si %xmm0, %rdi
 

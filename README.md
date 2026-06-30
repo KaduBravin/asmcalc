@@ -1,12 +1,33 @@
 # asmcalc
 Calculadora em Assembly
 
+## Trabalho 1 (main1.s)
+
+### Como compilar? 
+
+#### Com AS e LD
+
+
+#### Com GCC
+1. Somente compilar o arquivo principal.
+    
+    `gcc main1.s lib.s -o calculadora`
+
+### O que foi implementado: 
+
+### Limitações
+
+### Observações
+
+
+## Trabalho 2 (main2.s)
+
 ### Como compilar? 
 
 #### Com AS e LD
 1. Monta o arquivo principal gerando main.o;
 
-    `as main.s -o main.o`
+    `as main2.s -o main2.o`
 
 2. Monta o arquivo de biblioteca gerando lib.o;
 
@@ -14,14 +35,21 @@ Calculadora em Assembly
 
 3. Usa o LD para ligar os dois pedaços e criar o executável "calculadora";
 
-    `ld -dynamic-link /usr/bin/ld.so -lc main.o lib.o -e main -o calculadora`
+    `ld -dynamic-link /usr/bin/ld.so -lc main2.o lib.o -e main -o calculadora`
 
 #### Com GCC
 1. Somente compilar o arquivo principal.
     
-    `gcc -no-pie main.s lib.s -o calculadora`
+    `gcc main2.s lib.s -o calculadora`
+
+### O que foi implementado:
+
+### Limitações:
+
+### Observações:
 
 
+## Biblioteca de operações (lib.s)
 
 ### O que foi implementado:
 - \+ : Para efetuar a operação de soma;
@@ -52,9 +80,6 @@ tipo inteiro;
 ou igual ao valor do segundo operando (r), caso isso não aconteça, deve-se informar que
 não é possível realizar a operação.
 
-### A fazer? 
-
-- 
 
 ### Conteudos:
 Os tipos de saltos condicionais mais comuns são:

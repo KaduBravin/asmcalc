@@ -1,5 +1,6 @@
 .section .rodata
     const_um: .double 1.0
+    const_zero: .double 0.0
 
 .text
 
@@ -9,13 +10,13 @@
 .global soma_func
 .type soma_func, @function # diretiva function
 soma_func:
-    push %rbp         
-    mov %rsp, %rbp
+    pushq %rbp         
+    movq %rsp, %rbp
     
     addsd %xmm1, %xmm0 # %xmm0 = %xmm0 + %xmm1 
     
-    mov %rbp, %rsp  
-    pop %rbp
+    movq %rbp, %rsp  
+    popq %rbp
     ret
 
 # subtracao de dois numeros em ponto flutuante
@@ -24,13 +25,13 @@ soma_func:
 .global sub_func
 .type sub_func, @function
 sub_func:
-    push %rbp
-    mov %rsp, %rbp
+    pushq %rbp
+    movq %rsp, %rbp
     
     subsd %xmm1, %xmm0 # %xmm0 = %xmm0 - %xmm1
     
-    mov %rbp, %rsp
-    pop %rbp
+    movq %rbp, %rsp
+    popq %rbp
     ret
 
 # multiplicacao de dois numeros em ponto flutuante
@@ -39,13 +40,13 @@ sub_func:
 .global mul_func
 .type mul_func, @function
 mul_func:
-    push %rbp
-    mov %rsp, %rbp
+    pushq %rbp
+    movq %rsp, %rbp
     
     mulsd %xmm1, %xmm0 # %xmm0 = %xmm0 * %xmm1
     
-    mov %rbp, %rsp
-    pop %rbp
+    movq %rbp, %rsp
+    popq %rbp
     ret
 
 # divisao de dois numeros em ponto flutuante
@@ -55,13 +56,13 @@ mul_func:
 .global div_func
 .type div_func, @function
 div_func:
-    push %rbp
-    mov %rsp, %rbp
+    pushq %rbp
+    movq %rsp, %rbp
     
     divsd %xmm1, %xmm0 # %xmm0 = %xmm0 / %xmm1
     
-    mov %rbp, %rsp
-    pop %rbp
+    movq %rbp, %rsp
+    popq %rbp
     ret
 
 # fatorial de um numero inteiro
@@ -88,7 +89,7 @@ fat_loop:
 
 fat_fim:
     movq %rbp, %rsp
-    pop %rbp
+    popq %rbp
     ret
 
 # inverso multiplicativo de um numero (1 / x)
@@ -99,7 +100,7 @@ fat_fim:
 .type inverso_func, @function
 inverso_func:
     pushq %rbp
-    mov %rsp, %rbp
+    movq %rsp, %rbp
 
     movsd %xmm0, %xmm1
 
@@ -107,8 +108,8 @@ inverso_func:
 
     call div_func
 
-    mov %rbp, %rsp
-    pop %rbp
+    movq %rbp, %rsp
+    popq %rbp
     ret
 
 # raiz quadrada de um numero em ponto flutuante
@@ -118,12 +119,12 @@ inverso_func:
 .type sqrt_func, @function
 sqrt_func: 
     pushq %rbp
-    mov %rsp, %rbp
+    movq %rsp, %rbp
 
     sqrtsd %xmm0, %xmm0 # resultado
 
-    mov %rbp, %rsp
-    pop %rbp
+    movq %rbp, %rsp
+    popq %rbp
     ret
 
 # exponenciacao (base elevada a um expoente inteiro)
@@ -134,13 +135,13 @@ sqrt_func:
 .type exponenciacao_func, @function
 exponenciacao_func:
     pushq %rbp
-    mov %rsp, %rbp
+    movq %rsp, %rbp
     
     # passagem do parametro por registrador em vez de 'op2'
     cvttsd2si %xmm1, %rcx
     movsd %xmm0, %xmm1 # base para ser usado no mul_func
     
-    xor %r8, %r8 # guardar a flag para saber se é negativo ou não
+    xorq %r8, %r8 # guardar a flag para saber se é negativo ou não
 
     cmpq $0, %rcx
     jge prepara_calc # pula se for >= 0
@@ -169,8 +170,8 @@ inverte:
     movsd %xmm2, %xmm0
 
 fim_exp:
-    mov %rbp, %rsp
-    pop %rbp
+    movq %rbp, %rsp
+    popq %rbp
     ret
 
 # logaritmo de um valor em uma base qualquer
@@ -181,28 +182,28 @@ fim_exp:
 .type log_func, @function
 log_func: 
     pushq %rbp
-    mov %rsp, %rbp
+    movq %rsp, %rbp
 
-    sub $16, %rsp
-    movsd %xmm0, 0(%rsp) # salva a base em 0(%rsp)
-    movsd %xmm1, 8(%rsp) # salva o logaritmando em 8(%rsp)
+    subq $16, %rsp
+    movsd %xmm0, -16(%rbp) # salva a base em -16(%rbp)
+    movsd %xmm1, -8(%rbp) # salva o logaritmando em -8(%rbp)
 
     fld1 # empilha 1 -> st(0) = 1
-    fldl 0(%rsp) # st(0) -> base, st(1) = 1
+    fldl -16(%rbp) # st(0) -> base, st(1) = 1
     fyl2x # st(1) = 1 * log2(base) -> resultado vai ficar em st(0)
 
-    fstpl 0(%rsp) # salva log2(base) na memória
+    fstpl -16(%rbp) # salva log2(base) na memória
     fld1 # st(0) = 1
-    fdivl 0(%rsp) # st(0) = 1.0 / log2(base)
+    fdivl -16(%rbp) # st(0) = 1.0 / log2(base)
 
-    fldl 8(%rsp) # st(0) = valor, st(1) = 1.0 / log2(base)
+    fldl -8(%rbp) # st(0) = valor, st(1) = 1.0 / log2(base)
     fyl2x # st(1) = (1 / log2(base)) * log2(valor) -> st(0) recebe o resultado log_base(valor)
 
-    fstpl 0(%rsp) # salva o resultado na memória
-    movsd 0(%rsp), %xmm0 # move o resultado de volta para o registrador %xmm0
+    fstpl -16(%rbp) # salva o resultado na memória
+    movsd -16(%rbp), %xmm0 # move o resultado de volta para o registrador %xmm0
 
-    mov %rbp, %rsp
-    pop %rbp
+    movq %rbp, %rsp
+    popq %rbp
     ret
 
 # arranjo de n elementos tomados r a r
@@ -232,8 +233,8 @@ arranjo_func:
     movq %rax, %rcx       
 
     # divide e obtem resultado do arranjo
-    pop %rax       
-    xor %rdx, %rdx         
+    popq %rax       
+    xorq %rdx, %rdx         
     divq %rcx              
     
     # restaura os registradores callee-saved na ordem inversa
@@ -241,7 +242,7 @@ arranjo_func:
     popq %rbx
 
     movq %rbp, %rsp
-    pop %rbp
+    popq %rbp
     ret     
 
 # combinacao de n elementos tomados r a r
@@ -252,7 +253,7 @@ arranjo_func:
 .type combinacao_func, @function
 combinacao_func:
     pushq %rbp
-    mov %rsp, %rbp
+    movq %rsp, %rbp
     pushq %r12
     subq $8, %rsp # realinha em 16 antes dos calls
 
@@ -265,16 +266,16 @@ combinacao_func:
     call fat_func
     movq %rax, %rcx
 
-    pop %rax
-    xor %rdx, %rdx
+    popq %rax
+    xorq %rdx, %rdx
     divq %rcx
     
     addq $8, %rsp
     
     # restaura registrador callee-saved
-    pop %r12
-    mov %rbp, %rsp
-    pop %rbp
+    popq %r12
+    movq %rbp, %rsp
+    popq %rbp
     ret
 
 # verifica se um numero inteiro é primo
@@ -282,8 +283,8 @@ combinacao_func:
 # saida: r8 = 1 se for primo, 0 se nao for
 .type eh_primo_func, @function
 eh_primo_func:
-    push %rbp
-    mov %rsp, %rbp
+    pushq %rbp
+    movq %rsp, %rbp
 
     movq $1, %r8 # 1 -> considera o número como primo
 
@@ -303,7 +304,7 @@ primo_loop:
     ja primo_fim # rcx > n/2
 
     movq %rdi, %rax # n -> rax
-    xor %rdx, %rdx
+    xorq %rdx, %rdx
     divq %rcx # quociente -> rax, resto -> rdx
 
     cmpq $0, %rdx 
@@ -316,8 +317,8 @@ nao_primo:
     movq $0, %r8 # sinal que não é primo
 
 primo_fim:
-    mov %rbp, %rsp
-    pop %rbp
+    movq %rbp, %rsp
+    popq %rbp
     ret
 
 # encontra o proximo numero primo a partir de um valor
@@ -327,15 +328,15 @@ primo_fim:
 .global prox_primo_func
 .type prox_primo_func, @function
 prox_primo_func:
-    push %rbp
-    mov %rsp, %rbp
+    pushq %rbp
+    movq %rsp, %rbp
 
 prox_primo_loop:
-    push %rdi # salvar rdi na pilha
+    pushq %rdi # salvar rdi na pilha
 
     call eh_primo_func
 
-    pop %rdi
+    popq %rdi
 
     cmpq $1, %r8
     je achou_primo
@@ -346,6 +347,124 @@ prox_primo_loop:
 achou_primo:
     movq %rdi, %rax
 
-    mov %rbp, %rsp
-    pop %rbp
+    movq %rbp, %rsp
+    popq %rbp
+    ret
+
+# FUNÇÕES DE VALIDAÇÃO
+# retorno: %rax = 1 representa o estado válido e o 0 inválido
+
+# finaliza a validação atual retornando falha
+# entrada: nenhuma
+# saida: rax = 0 (indica estado inválido)
+.type estado_invalido, @function
+estado_invalido:
+    movq $0, %rax
+
+    movq %rbp, %rsp
+    popq %rbp
+    ret
+
+# verifica se o operando em ponto flutuante é igual a zero
+# entrada: xmm0 - número em ponto flutuante a ser verificado
+# saida: rax = 1 se for diferente de zero, ou salta para estado_invalido (rax = 0) se for igual a zero
+.global verifica_zero
+.type verifica_zero, @function
+verifica_zero:
+    pushq %rbp
+    movq %rsp, %rbp
+
+    ucomisd const_zero(%rip), %xmm0
+    je estado_invalido
+    movq $1, %rax
+
+    movq %rbp, %rsp
+    popq %rbp
+    ret
+
+# verifica se o operando em ponto flutuante é negativo
+# entrada: xmm0 - número em ponto flutuante a ser verificado
+# saida: rax = 1 se for maior ou igual a zero, ou salta para estado_invalido (rax = 0) se for menor que zero
+.global verifica_negativo
+.type verifica_negativo, @function
+verifica_negativo:
+    pushq %rbp
+    movq %rsp, %rbp
+
+    ucomisd const_zero(%rip), %xmm0
+    jb estado_invalido
+    movq $1, %rax
+
+    movq %rbp, %rsp
+    popq %rbp
+    ret
+
+# verifica se o operando em ponto flutuante possui parte fracionária
+# entrada: xmm0 - número em ponto flutuante a ser verificado
+# saida: rax = 1 se for um número inteiro, ou salta para estado_invalido (rax = 0) se tiver decimais
+.global verifica_inteiro
+.type verifica_inteiro, @function
+verifica_inteiro:
+    pushq %rbp
+    movq %rsp, %rbp
+
+    cvttsd2si %xmm0, %rax # double -> inteiro
+    cvtsi2sd %rax, %xmm1 # inteiro -> double
+    ucomisd %xmm1, %xmm0
+    jne estado_invalido # se n forem iguais, tinha decimal
+    movq $1, %rax
+
+    movq %rbp, %rsp
+    popq %rbp
+    ret
+
+# verifica se o valor de 'n' é maior ou igual ao valor de 'r' para arranjos/combinações
+# entrada: rax - valor inteiro de 'n', rcx - valor inteiro de 'r'
+# saida: rax = 1 se n >= r, ou salta para estado_invalido (rax = 0) se n < r
+.global verifica_n_maior_r
+.type verifica_n_maior_r, @function
+verifica_n_maior_r:
+    pushq %rbp
+    movq %rsp, %rbp
+
+    cmpq %rcx, %rax # compara com: %rax - %rcx
+    jl estado_invalido
+    movq $1, %rax
+
+    movq %rbp, %rsp
+    popq %rbp
+    ret
+
+# verifica se o logaritmando ou a base do logaritmo são estritamente maiores que zero
+# entrada: xmm0 - número em ponto flutuante a ser verificado
+# saida: rax = 1 se for maior que zero, ou salta para estado_invalido (rax = 0) se for menor ou igual a zero
+.global verifica_logaritmo
+.type verifica_logaritmo, @function
+verifica_logaritmo:
+    pushq %rbp
+    movq %rsp, %rbp
+
+    ucomisd const_zero(%rip), %xmm0
+    jbe estado_invalido
+    movq $1, %rax
+
+    movq %rbp, %rsp
+    popq %rbp
+    ret
+
+# verifica se a base do logaritmo é igual a 1 (base inválida)
+# entrada: xmm0 - número em ponto flutuante representando a base
+# saida: rax = 1 se a base for diferente de 1, ou salta para estado_invalido (rax = 0) se for igual a 1
+.global verifica_base_log
+.type verifica_base_log, @function
+verifica_base_log:
+    pushq %rbp
+    movq %rsp, %rbp
+
+    ucomisd const_um(%rip), %xmm0
+    je estado_invalido
+    movq $1, %rax
+
+    movq %rbp, %rsp
+    popq %rbp
     ret
