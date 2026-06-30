@@ -443,7 +443,6 @@ fatorial:
     cvttsd2si %xmm0, %rdi
     call fat_func
    
-    call fat_func
     jmp fim_func_int
 
 # calcula o inverso multiplicativo do operando 1 (1 / op1)
