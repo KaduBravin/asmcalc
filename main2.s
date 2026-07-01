@@ -173,7 +173,7 @@ executa_funcao:
     movsd %xmm0, valor_x(%rip)
     incq %rdi
 
-    # redirecionar a leitura para a fórmula salva na memória
+    # redireciona a leitura para a fórmula salva na memória
     popq %rcx # pega o offset de volta
     leaq formulas(%rip), %rdi
     addq %rcx, %rdi
@@ -196,7 +196,10 @@ recebe_op2:
     popq %rbp
     ret
 
-# sai %xmm0 -> double com sinal e %rdi -> ponteiro onde parou de ler, tem q incrementar dps
+
+# converte um operando (numero, parametro ou variavel) da expressao em double
+# entrada: rdi - ponteiro para o inicio do operando
+# saida: xmm0 - valor convertido com sinal, rdi - ponteiro onde parou de ler
 .type converte_expressao, @function
 converte_expressao:
     pushq %rbp
@@ -214,6 +217,10 @@ converte_expressao:
     movq $1, %r11
     incq %rdi # tava em -, vai para o num
 
+
+# identifica se o operando eh o parametro, uma variavel/funcao ou um numero
+# entrada: rdi - ponteiro para o operando, char_x - letra do parametro
+# saida: salta para carrega_parametro, converte_parte_inteira ou avalia a variavel
 verifica_letra_ou_numero:
     movzbq (%rdi), %r10
     cmpb char_x(%rip), %r10b # a letra atual é o parâmetro
@@ -324,8 +331,6 @@ converte_parte_fracionaria:
     jmp converte_parte_fracionaria
 
 # aplica o sinal negativo ao resultado, se necessario
-# entrada: r14 - flag de negativo, fpu - valor acumulado
-# saida: valor na fpu com o sinal correto
 fim_conversao:
    # verifica o sinal
     cmpq $1, %r11
@@ -665,12 +670,9 @@ prox_primo:
 
     jmp fim_func_int
 
-
 # POSSÍVEIS FINAIS
 
 # imprime o resultado de uma operacao com retorno em ponto flutuante e volta ao menu
-# entrada: xmm0 - resultado da operacao
-# saida: resultado impresso, salta para continua
 fim_func_double:
     call print_double
 
@@ -681,8 +683,6 @@ fim_func_double:
     jmp continua
 
 # imprime o resultado de uma operacao com retorno inteiro e volta ao menu
-# entrada: rax - resultado da operacao
-# saida: resultado impresso, salta para continua
 fim_func_int:
     call print_int
 
@@ -695,8 +695,6 @@ fim_func_int:
 # MENSAGENS DE ERRO
 
 # imprime o erro de divisao por zero e volta ao menu
-# entrada: nenhuma
-# saida: mensagem impressa, salta para continua
 msg_erro_divisao:
     leaq msg_erro_divisao_zero(%rip), %rsi
     movq $len_erro_div, %rdx
@@ -705,8 +703,6 @@ msg_erro_divisao:
     jmp continua
 
 # imprime o erro de operando negativo ou fracionario e volta ao menu
-# entrada: nenhuma
-# saida: mensagem impressa, salta para continua
 msg_erro_neg_frac:
     leaq msg_erro_neg_ou_frac(%rip), %rsi
     movq $len_erro_neg_ou_frac, %rdx
@@ -714,10 +710,7 @@ msg_erro_neg_frac:
 
     jmp continua
 
-
 # imprime o erro de n menor que r e volta ao menu
-# entrada: nenhuma
-# saida: mensagem impressa, salta para continua
 msg_erro_n_r:
     leaq msg_erro_n_menor_r(%rip), %rsi
     movq $len_erro_n_menor_r, %rdx
@@ -726,8 +719,6 @@ msg_erro_n_r:
     jmp continua
 
 # imprime o erro de base ou logaritmando invalidos e volta ao menu
-# entrada: nenhuma
-# saida: mensagem impressa, salta para continua
 msg_erro_logaritmo:
     leaq msg_erro_log(%rip), %rsi
     movq $len_erro_log, %rdx
@@ -736,8 +727,6 @@ msg_erro_logaritmo:
     jmp continua
 
 # imprime o erro de raiz de numero negativo e volta ao menu
-# entrada: nenhuma
-# saida: mensagem impressa, salta para continua
 msg_erro_raiz:
     leaq msg_erro_raiz_negativo(%rip), %rsi
     movq $len_erro_raiz_negativo, %rdx
