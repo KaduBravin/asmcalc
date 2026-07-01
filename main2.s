@@ -51,150 +51,6 @@
 .extern verifica_logaritmo
 .extern verifica_base_log
 
-# imprime uma string na saida padrao via syscall write
-# entrada: rsi - ponteiro para a string, rdx - tamanho em bytes
-# saida: string impressa na tela
-.type print_string, @function
-print_string:
-    pushq %rbp 
-    movq %rsp, %rbp         
-
-    movq $1, %rax
-    movq $1, %rdi
-    syscall
-
-    movq %rbp, %rsp
-    popq %rbp               
-    ret
-
-# converte um inteiro de 64 bits para texto e imprime na tela
-# entrada: rax - numero inteiro com sinal
-# saida: numero impresso na tela
-# obs: trata numeros negativos imprimindo o sinal e usando o valor absoluto
-.type print_int, @function
-print_int:
-    pushq %rbp
-    movq %rsp, %rbp
-    subq $32, %rsp
-
-    testq %rax, %rax # testa o valor de %rax
-    jns converte_int_inicio # se for positivo ou zero (Jump if Not Sign), pula
-
-    # chegou aqui é negativo
-    pushq %rax # coloca o número na pilha
-
-
-    movq $1, %rax 
-    movq $1, %rdi
-    leaq sinal_menos(%rip), %rsi
-    movq $1, %rdx
-    syscall
-
-    popq %rax # restaura o número
-    negq %rax # inverte o sinal
-
-converte_int_inicio:
-
-    movq $10, %rcx # divisor base 10
-    movq %rbp, %rsi # ponteiro para o final do buffer
-    decq %rsi
-    movb $0, (%rsi)
-
-    # tratamento para o número 0
-    testq %rax, %rax
-    jnz converte_int_loop
-    decq %rsi
-    movb $'0', (%rsi)
-    jmp imprime_int_buffer
-
-
-converte_int_loop:
-    testq %rax, %rax
-    jz imprime_int_buffer
-
-    xorq %rdx, %rdx
-    divq %rcx          
-    addb $'0', %dl      
-
-    decq %rsi # move ponteiro pra trás
-    movb %dl, (%rsi) # salva o char
-    jmp converte_int_loop
-
-imprime_int_buffer: 
-    # calcular tamanho da string gerada
-    movq %rbp, %rdx
-    subq %rsi, %rdx
-    decq %rdx # retirando o nulo
-
-    movq $1, %rax
-    movq $1, %rdi
-    syscall
-
-    movq %rbp, %rsp
-    popq %rbp
-    ret
-
-# imprime um numero em ponto flutuante com 4 casas decimais
-# entrada: xmm0 - numero a imprimir
-# saida: numero impresso na tela no formato inteiro.fracionario
-# obs: trata sinal negativo e preserva r12 (callee) e xmm0 (caller) nas chamadas
-.type print_double, @function
-print_double:
-    pushq %rbp
-    movq %rsp, %rbp
-    subq $16, %rsp
-
-    ucomisd const_zero(%rip), %xmm0
-    jae print_double_positivo # xmm0 >= 0.0
-
-    # num negativo: imprime o sinal e segue com o valor absoluto
-    movq $1, %rax
-    movq $1, %rdi
-    leaq sinal_menos(%rip), %rsi
-    movq $1, %rdx
-    syscall
-
-    movsd const_zero(%rip), %xmm1
-    subsd %xmm0, %xmm1
-    movsd %xmm1, %xmm0
-
-print_double_positivo:
-    movsd %xmm0, -16(%rbp)
-
-    # pega a parte inteira e imprime
-    cvttsd2si %xmm0, %rax
-    movq %rax, -8(%rbp)  # salva a parte inteira para subtrair depois
-    call print_int 
-
-    leaq ponto(%rip), %rsi
-    movq $1, %rdx
-    call print_string
-
-    movsd -16(%rbp), %xmm0 # restaura xmm0
-
-    cvtsi2sd -8(%rbp), %xmm1
-    subsd %xmm1, %xmm0
-
-    movq $4, %r8  # contador 
-
-fracionaria_loop:
-    mulsd const_dez(%rip), %xmm0  # multiplica por 10
-    cvttsd2si %xmm0, %rax         # pega o novo inteiro (o dígito)
-    movq %rax, -8(%rbp)
-
-    movsd %xmm0, -16(%rbp)  # salvar %xmm0 antes do call
-    call print_int
-    movsd -16(%rbp), %xmm0  # restaurar %xmm0 após o call
-
-    cvtsi2sd -8(%rbp), %xmm1
-    subsd %xmm1, %xmm0
-
-    decq %r8
-    jnz fracionaria_loop
-
-    movq %rbp, %rsp
-    popq %rbp
-    ret
 
 # ponto de entrada do programa, monta o registro de ativacao
 # entrada: nenhuma
@@ -246,6 +102,83 @@ continua:
 
     # aqui iremos salvar uma função
     jmp salva_funcao          
+
+# guarda uma variavel simples na tabela de formulas (ex: a=10)
+# entrada: rcx - letra da variavel, rdi - ponteiro para a definicao
+# saida: variavel armazenada, segue para copia_loop
+atribuir:
+    subb $'a', %cl
+    imulq $32, %rcx
+    leaq formulas(%rip), %rsi
+    addq %rcx, %rsi  
+
+    movb (%rdi), %al 
+    movb %al, (%rsi) # salva a letra da atribuição
+    incq %rsi
+
+    addq $2, %rdi
+    jmp copia_loop
+
+
+# guarda a definicao de uma funcao na tabela de formulas (ex: f(x)=x*2)
+# entrada: rcx - letra da funcao, rdi - ponteiro para a definicao
+# saida: funcao armazenada, segue para copia_loop
+salva_funcao:
+    # (letra - 'a') * 32
+    subb $'a', %cl
+    imulq $32, %rcx
+    leaq formulas(%rip), %rsi
+    addq %rcx, %rsi  
+
+    movb 2(%rdi), %al # salva a letra do parâmetro
+    movb %al, (%rsi)
+    incq %rsi
+
+    addq $5, %rdi # pula até o '='
+
+# copia a formula caractere a caractere ate a quebra de linha
+# entrada: rdi - origem, rsi - destino na tabela
+# saida: formula copiada, salta para continua ao encontrar o fim
+copia_loop:
+    movb (%rdi), %al 
+
+    movb %al, (%rsi) 
+    cmpb $10, %al
+    je continua
+
+    incq %rdi
+    incq %rsi
+    jmp copia_loop
+
+# executa uma funcao salva, avaliando o argumento e a formula correspondente
+# entrada: rcx - letra da funcao, rdi - ponteiro para a chamada
+# saida: char_x e valor_x preenchidos, rdi aponta para a formula, salta para avalia_matematica
+executa_funcao:
+    # o offset da função chamada
+    subb $'a', %cl
+    imulq $32, %rcx
+    pushq %rcx # guarda o offset na pilha
+
+    # resgata qual a letra do parâmtetro dessa função
+    leaq formulas(%rip), %r8
+    addq %rcx, %r8
+    movzbq (%r8), %r9 # pega o byte 0 do slot (a letra do parâmetro)
+    movb %r9b, char_x(%rip) # salva em char_x
+
+    # pegando o número da chamada
+    addq $2, %rdi             
+    call converte_expressao  
+    movsd %xmm0, valor_x(%rip)# Salva o 12.0 pronto na variável 'valor_x'
+    incq %rdi                 # Pula o ')'
+
+    # redirecionar a leitura para a fórmula salva na memória
+    popq %rcx # pega o offset de volta
+    leaq formulas(%rip), %rdi 
+    addq %rcx, %rdi           
+    incq %rdi # pula o byte do parâmetro e e vai na fórmula
+
+    # devolve o controle para o avaliador principal
+    jmp avalia_matematica
 
 # avalia o primeiro operando, le o operador e despacha para a operacao correspondente
 # entrada: rdi - ponteiro para a expressao
@@ -325,56 +258,155 @@ recebe_op2:
     popq %rbp
     ret
 
-# MENSAGENS DE ERRO
+# sai %xmm0 -> double com sinal e %rdi -> ponteiro onde parou de ler, tem q incrementar dps
+.type converte_expressao, @function
+converte_expressao:
+    pushq %rbp
+    movq %rsp, %rbp
+    subq $16, %rsp # dois espaços para as variáveis q iremos usar
 
-# imprime o erro de divisao por zero e volta ao menu
-# entrada: nenhuma
-# saida: mensagem impressa, salta para continua
-msg_erro_divisao:
-    leaq msg_erro_divisao_zero(%rip), %rsi
-    movq $len_erro_div, %rdx
-    call print_string
+    xorq %rax, %rax # acc = 0
+    movq $10, %r8 # constante 10 para multiplicação e divisão
+    movq $0, %r11 # flag de negativo -> 0 significa positivo
 
-    jmp continua
+    cmpb $'-', (%rdi) # compara o - com a posição q o rdi tá apontando
+    jne verifica_letra_ou_numero # se n for negativo, n precisa fazer nd
+    
+    # se for negativo
+    movq $1, %r11
+    incq %rdi # tava em -, vai para o num
 
-# imprime o erro de operando negativo ou fracionario e volta ao menu
-# entrada: nenhuma
-# saida: mensagem impressa, salta para continua
-msg_erro_neg_frac:
-    leaq msg_erro_neg_ou_frac(%rip), %rsi
-    movq $len_erro_neg_ou_frac, %rdx
-    call print_string
+verifica_letra_ou_numero:
+    movzbq (%rdi), %r10
+    cmpb char_x(%rip), %r10b # a letra atual é o parâmetro
+    je carrega_parametro # se for, vai para o carrega_parametro
 
-    jmp continua
+    # se n for parametro e nem letra
+    cmpb $'a', %r10b
+    jb converte_parte_inteira
+    cmpb $'z', %r10b
+    ja converte_parte_inteira
 
-# imprime o erro de n menor que r e volta ao menu
-# entrada: nenhuma
-# saida: mensagem impressa, salta para continua
-msg_erro_n_r: 
-    leaq msg_erro_n_menor_r(%rip), %rsi
-    movq $len_erro_n_menor_r, %rdx
-    call print_string
+    # se for uma letra
+    movq %r10, %rcx
+    subb $'a', %cl
+    imulq $32, %rcx
+    leaq formulas(%rip), %r9
+    addq %rcx, %r9
 
-    jmp continua
+    pushq %r11 # preserva o sinal
+    pushq %rdi # preserva o ponteiro atual
 
-               
-msg_erro_logaritmo:
-    leaq msg_erro_log(%rip), %rsi
-    movq $len_erro_log, %rdx
-    call print_string
+    leaq 1(%r9), %rdi 
+    call converte_expressao
 
-    jmp continua
+    popq %rdi
+    popq %r11
+    incq %rdi
 
-# imprime o erro de raiz de numero negativo e volta ao menu
-# entrada: nenhuma
-# saida: mensagem impressa, salta para continua
-msg_erro_raiz:
-    leaq msg_erro_raiz_negativo(%rip), %rsi
-    movq $len_erro_raiz_negativo, %rdx
-    call print_string
+    movsd %xmm0, -8(%rbp)
+    fldl -8(%rbp) 
+    jmp fim_conversao
 
-    jmp continua
+# acumula a parte inteira do numero, digito a digito
+# entrada: rdi - ponteiro para o digito atual, rax - acumulador
+# saida: rax - parte inteira acumulada, salta para verifica_ponto ao terminar
+converte_parte_inteira:
+    movzbq (%rdi), %rcx # pega o byte do digito e armazena em rcx
+    
+    # verificando se eh um número
+    cmpb $'0', %cl
+    jb verifica_ponto
+    cmpb $'9', %cl
+    ja verifica_ponto
 
+    andb $0x0F, %cl # ascii para decimal
+    mulq %r8 # acc *= 10
+    addq %rcx, %rax # acc += digito
+    
+    incq %rdi
+    jmp converte_parte_inteira
+
+# carrega o valor do parametro da funcao no lugar da letra
+# entrada: valor_x - valor do parametro
+# saida: xmm0 e fpu carregados com o valor, salta para fim_conversao
+carrega_parametro: 
+    # se for a letra for o parametro
+    movsd valor_x(%rip), %xmm0
+    movsd %xmm0, -8(%rbp)
+    fldl -8(%rbp) 
+    
+    incq %rdi # pula a letra do parâmetro
+    jmp fim_conversao # vai direto pro final
+
+
+# passa a parte inteira para a fpu e verifica se ha parte fracionaria
+# entrada: rax - parte inteira, rdi - ponteiro para o caractere atual
+# saida: parte inteira na fpu, segue para a parte fracionaria ou para o fim
+verifica_ponto:
+    # passa o q tá em acc para a fpu (no primeiro slot)
+    movq %rax, -8(%rbp) # n dá pra passar direto, tem que colocar na pilha primeiro
+    fildq -8(%rbp)        
+
+    # vericica ponto do decimal
+    cmpb $'.', %cl
+    jne fim_conversao
+
+    incq %rdi
+    movq $1, %r9 # %r9 vai ser o divisor
+
+
+# acumula a parte fracionaria do numero usando a fpu
+# entrada: rdi - ponteiro para o digito atual, r9 - divisor acumulado
+# saida: parte fracionaria somada ao valor na fpu
+converte_parte_fracionaria:
+    # verifica se é número
+    movzbq (%rdi), %rcx
+    cmpb $'0', %cl
+    jb fim_conversao  
+    cmpb $'9', %cl
+    ja fim_conversao
+
+    # multiplica o nosso divisor atual por 10
+    movq %r9, %rax
+    mulq %r8
+    movq %rax, %r9 # %r9 = %r9 * 10
+
+    # processa o dígito como ponto flutuante
+    andb $0x0F, %cl
+    movq %r9, -16(%rbp) # segundo slot
+    fildq -16(%rbp) # empilha o divisor: st(0)=divisor, st(1)=acumulador
+
+    movq %rcx, -16(%rbp)
+    fildq -16(%rbp) # empilha o dígito na FPU: st(0)=digito st=(1)=divisor, st(2)=acumulador
+    
+    fdivp # st(0) = digito / divisor
+    faddp # st(0) = acumulador + st(0)
+
+    incq %rdi
+    jmp converte_parte_fracionaria
+
+# aplica o sinal negativo ao resultado, se necessario
+# entrada: r14 - flag de negativo, fpu - valor acumulado
+# saida: valor na fpu com o sinal correto
+fim_conversao:
+   # verifica o sinal
+    cmpq $1, %r11            
+    jne desempilha
+    
+    fchs # inverte o sinal do st(0)
+
+# move o resultado da fpu para xmm0 e encerra a conversao
+# entrada: fpu - valor final
+# saida: xmm0 - valor convertido
+desempilha:
+    # coloca em %xmm0
+    fstpl -8(%rbp)            
+    movsd -8(%rbp), %xmm0     
+
+    movq %rbp, %rsp
+    popq %rbp
+    ret
 
 # le o segundo operando e soma os dois
 # entrada: xmm2 - primeiro operando
@@ -660,228 +692,202 @@ fim_func_int:
     
     jmp continua
 
-# guarda uma variavel simples na tabela de formulas (ex: a=10)
-# entrada: rcx - letra da variavel, rdi - ponteiro para a definicao
-# saida: variavel armazenada, segue para copia_loop
-atribuir:
-    subb $'a', %cl
-    imulq $32, %rcx
-    leaq formulas(%rip), %rsi
-    addq %rcx, %rsi  
+# MENSAGENS DE ERRO
 
-    movb (%rdi), %al 
-    movb %al, (%rsi) # salva a letra da atribuição
-    incq %rsi
+# imprime o erro de divisao por zero e volta ao menu
+# entrada: nenhuma
+# saida: mensagem impressa, salta para continua
+msg_erro_divisao:
+    leaq msg_erro_divisao_zero(%rip), %rsi
+    movq $len_erro_div, %rdx
+    call print_string
 
-    addq $2, %rdi
-    jmp copia_loop
+    jmp continua
 
-# guarda a definicao de uma funcao na tabela de formulas (ex: f(x)=x*2)
-# entrada: rcx - letra da funcao, rdi - ponteiro para a definicao
-# saida: funcao armazenada, segue para copia_loop
-salva_funcao:
-    # (letra - 'a') * 32
-    subb $'a', %cl
-    imulq $32, %rcx
-    leaq formulas(%rip), %rsi
-    addq %rcx, %rsi  
+# imprime o erro de operando negativo ou fracionario e volta ao menu
+# entrada: nenhuma
+# saida: mensagem impressa, salta para continua
+msg_erro_neg_frac:
+    leaq msg_erro_neg_ou_frac(%rip), %rsi
+    movq $len_erro_neg_ou_frac, %rdx
+    call print_string
 
-    movb 2(%rdi), %al # salva a letra do parâmetro
-    movb %al, (%rsi)
-    incq %rsi
-
-    addq $5, %rdi # pula até o '='
-
-# copia a formula caractere a caractere ate a quebra de linha
-# entrada: rdi - origem, rsi - destino na tabela
-# saida: formula copiada, salta para continua ao encontrar o fim
-copia_loop:
-    movb (%rdi), %al 
-
-    movb %al, (%rsi) 
-    cmpb $10, %al
-    je continua
-
-    incq %rdi
-    incq %rsi
-    jmp copia_loop
-
-# executa uma funcao salva, avaliando o argumento e a formula correspondente
-# entrada: rcx - letra da funcao, rdi - ponteiro para a chamada
-# saida: char_x e valor_x preenchidos, rdi aponta para a formula, salta para avalia_matematica
-executa_funcao:
-    # o offset da função chamada
-    subb $'a', %cl
-    imulq $32, %rcx
-    pushq %rcx # guarda o offset na pilha
-
-    # resgata qual a letra do parâmtetro dessa função
-    leaq formulas(%rip), %r8
-    addq %rcx, %r8
-    movzbq (%r8), %r9 # pega o byte 0 do slot (a letra do parâmetro)
-    movb %r9b, char_x(%rip) # salva em char_x
-
-    # pegando o número da chamada
-    addq $2, %rdi             
-    call converte_expressao  
-    movsd %xmm0, valor_x(%rip)# Salva o 12.0 pronto na variável 'valor_x'
-    incq %rdi                 # Pula o ')'
-
-    # redirecionar a leitura para a fórmula salva na memória
-    popq %rcx # pega o offset de volta
-    leaq formulas(%rip), %rdi 
-    addq %rcx, %rdi           
-    incq %rdi # pula o byte do parâmetro e e vai na fórmula
-
-    # devolve o controle para o avaliador principal
-    jmp avalia_matematica
+    jmp continua
 
 
-# sai %xmm0 -> double com sinal e %rdi -> ponteiro onde parou de ler, tem q incrementar dps
-.type converte_expressao, @function
-converte_expressao:
+# imprime o erro de n menor que r e volta ao menu
+# entrada: nenhuma
+# saida: mensagem impressa, salta para continua
+msg_erro_n_r: 
+    leaq msg_erro_n_menor_r(%rip), %rsi
+    movq $len_erro_n_menor_r, %rdx
+    call print_string
+
+    jmp continua
+
+# imprime o erro de base ou logaritmando invalidos e volta ao menu
+# entrada: nenhuma
+# saida: mensagem impressa, salta para continua         
+msg_erro_logaritmo:
+    leaq msg_erro_log(%rip), %rsi
+    movq $len_erro_log, %rdx
+    call print_string
+
+    jmp continua
+
+# imprime o erro de raiz de numero negativo e volta ao menu
+# entrada: nenhuma
+# saida: mensagem impressa, salta para continua
+msg_erro_raiz:
+    leaq msg_erro_raiz_negativo(%rip), %rsi
+    movq $len_erro_raiz_negativo, %rdx
+    call print_string
+
+    jmp continua
+
+# IMPRESSÃO
+
+# imprime uma string na saida padrao via syscall write
+# entrada: rsi - ponteiro para a string, rdx - tamanho em bytes
+# saida: string impressa na tela
+.type print_string, @function
+print_string:
+    pushq %rbp 
+    movq %rsp, %rbp         
+
+    movq $1, %rax
+    movq $1, %rdi
+    syscall
+
+    movq %rbp, %rsp
+    popq %rbp               
+    ret
+
+
+# converte um inteiro de 64 bits para texto e imprime na tela
+# entrada: rax - numero inteiro com sinal
+# saida: numero impresso na tela
+# obs: trata numeros negativos imprimindo o sinal e usando o valor absoluto
+.type print_int, @function
+print_int:
     pushq %rbp
     movq %rsp, %rbp
-    subq $16, %rsp # dois espaços para as variáveis q iremos usar
+    subq $32, %rsp
 
-    xorq %rax, %rax # acc = 0
-    movq $10, %r8 # constante 10 para multiplicação e divisão
-    movq $0, %r11 # flag de negativo -> 0 significa positivo
+    testq %rax, %rax # testa o valor de %rax
+    jns converte_int_inicio # se for positivo ou zero (Jump if Not Sign), pula
 
-    cmpb $'-', (%rdi) # compara o - com a posição q o rdi tá apontando
-    jne verifica_letra_ou_numero # se n for negativo, n precisa fazer nd
-    
-    # se for negativo
-    movq $1, %r11
-    incq %rdi # tava em -, vai para o num
+    # chegou aqui é negativo
+    pushq %rax # coloca o número na pilha
 
-verifica_letra_ou_numero:
-    movzbq (%rdi), %r10
-    cmpb char_x(%rip), %r10b # a letra atual é o parâmetro
-    je carrega_parametro # se for, vai para o carrega_parametro
 
-    # se n for parametro e nem letra
-    cmpb $'a', %r10b
-    jb converte_parte_inteira
-    cmpb $'z', %r10b
-    ja converte_parte_inteira
+    movq $1, %rax 
+    movq $1, %rdi
+    leaq sinal_menos(%rip), %rsi
+    movq $1, %rdx
+    syscall
 
-    # se for uma letra
-    movq %r10, %rcx
-    subb $'a', %cl
-    imulq $32, %rcx
-    leaq formulas(%rip), %r9
-    addq %rcx, %r9
+    popq %rax # restaura o número
+    negq %rax # inverte o sinal
 
-    pushq %r11 # preserva o sinal
-    pushq %rdi # preserva o ponteiro atual
+converte_int_inicio:
 
-    leaq 1(%r9), %rdi 
-    call converte_expressao
+    movq $10, %rcx # divisor base 10
+    movq %rbp, %rsi # ponteiro para o final do buffer
+    decq %rsi
+    movb $0, (%rsi)
 
-    popq %rdi
-    popq %r11
-    incq %rdi
+    # tratamento para o número 0
+    testq %rax, %rax
+    jnz converte_int_loop
+    decq %rsi
+    movb $'0', (%rsi)
+    jmp imprime_int_buffer
 
-    movsd %xmm0, -8(%rbp)
-    fldl -8(%rbp) 
-    jmp fim_conversao
+converte_int_loop:
+    testq %rax, %rax
+    jz imprime_int_buffer
 
-# acumula a parte inteira do numero, digito a digito
-# entrada: rdi - ponteiro para o digito atual, rax - acumulador
-# saida: rax - parte inteira acumulada, salta para verifica_ponto ao terminar
-converte_parte_inteira:
-    movzbq (%rdi), %rcx # pega o byte do digito e armazena em rcx
-    
-    # verificando se eh um número
-    cmpb $'0', %cl
-    jb verifica_ponto
-    cmpb $'9', %cl
-    ja verifica_ponto
+    xorq %rdx, %rdx
+    divq %rcx          
+    addb $'0', %dl      
 
-    andb $0x0F, %cl # ascii para decimal
-    mulq %r8 # acc *= 10
-    addq %rcx, %rax # acc += digito
-    
-    incq %rdi
-    jmp converte_parte_inteira
+    decq %rsi # move ponteiro pra trás
+    movb %dl, (%rsi) # salva o char
+    jmp converte_int_loop
 
-# carrega o valor do parametro da funcao no lugar da letra
-# entrada: valor_x - valor do parametro
-# saida: xmm0 e fpu carregados com o valor, salta para fim_conversao
-carrega_parametro: 
-    # se for a letra for o parametro
-    movsd valor_x(%rip), %xmm0
-    movsd %xmm0, -8(%rbp)
-    fldl -8(%rbp) 
-    
-    incq %rdi # pula a letra do parâmetro
-    jmp fim_conversao # vai direto pro final
+imprime_int_buffer: 
+    # calcular tamanho da string gerada
+    movq %rbp, %rdx
+    subq %rsi, %rdx
+    decq %rdx # retirando o nulo
 
-# passa a parte inteira para a fpu e verifica se ha parte fracionaria
-# entrada: rax - parte inteira, rdi - ponteiro para o caractere atual
-# saida: parte inteira na fpu, segue para a parte fracionaria ou para o fim
-verifica_ponto:
-    # passa o q tá em acc para a fpu (no primeiro slot)
-    movq %rax, -8(%rbp) # n dá pra passar direto, tem que colocar na pilha primeiro
-    fildq -8(%rbp)        
-
-    # vericica ponto do decimal
-    cmpb $'.', %cl
-    jne fim_conversao
-
-    incq %rdi
-    movq $1, %r9 # %r9 vai ser o divisor
-
-# acumula a parte fracionaria do numero usando a fpu
-# entrada: rdi - ponteiro para o digito atual, r9 - divisor acumulado
-# saida: parte fracionaria somada ao valor na fpu
-converte_parte_fracionaria:
-    # verifica se é número
-    movzbq (%rdi), %rcx
-    cmpb $'0', %cl
-    jb fim_conversao  
-    cmpb $'9', %cl
-    ja fim_conversao
-
-    # multiplica o nosso divisor atual por 10
-    movq %r9, %rax
-    mulq %r8
-    movq %rax, %r9 # %r9 = %r9 * 10
-
-    # processa o dígito como ponto flutuante
-    andb $0x0F, %cl
-    movq %r9, -16(%rbp) # segundo slot
-    fildq -16(%rbp) # empilha o divisor: st(0)=divisor, st(1)=acumulador
-
-    movq %rcx, -16(%rbp)
-    fildq -16(%rbp) # empilha o dígito na FPU: st(0)=digito st=(1)=divisor, st(2)=acumulador
-    
-    fdivp # st(0) = digito / divisor
-    faddp # st(0) = acumulador + st(0)
-
-    incq %rdi
-    jmp converte_parte_fracionaria
-
-# aplica o sinal negativo ao resultado, se necessario
-# entrada: r14 - flag de negativo, fpu - valor acumulado
-# saida: valor na fpu com o sinal correto
-fim_conversao:
-   # verifica o sinal
-    cmpq $1, %r11            
-    jne desempilha
-    
-    fchs # inverte o sinal do st(0)
-
-# move o resultado da fpu para xmm0 e encerra a conversao
-# entrada: fpu - valor final
-# saida: xmm0 - valor convertido
-desempilha:
-    # coloca em %xmm0
-    fstpl -8(%rbp)            
-    movsd -8(%rbp), %xmm0     
+    movq $1, %rax
+    movq $1, %rdi
+    syscall
 
     movq %rbp, %rsp
     popq %rbp
     ret
 
+# imprime um numero em ponto flutuante com 4 casas decimais
+# entrada: xmm0 - numero a imprimir
+# saida: numero impresso na tela no formato inteiro.fracionario
+# obs: trata sinal negativo e preserva r12 (callee) e xmm0 (caller) nas chamadas
+.type print_double, @function
+print_double:
+    pushq %rbp
+    movq %rsp, %rbp
+    subq $16, %rsp
+
+    ucomisd const_zero(%rip), %xmm0
+    jae print_double_positivo # xmm0 >= 0.0
+
+    # num negativo: imprime o sinal e segue com o valor absoluto
+    movq $1, %rax
+    movq $1, %rdi
+    leaq sinal_menos(%rip), %rsi
+    movq $1, %rdx
+    syscall
+
+    movsd const_zero(%rip), %xmm1
+    subsd %xmm0, %xmm1
+    movsd %xmm1, %xmm0
+
+print_double_positivo:
+    movsd %xmm0, -16(%rbp)
+
+    # pega a parte inteira e imprime
+    cvttsd2si %xmm0, %rax
+    movq %rax, -8(%rbp)  # salva a parte inteira para subtrair depois
+    call print_int 
+
+    leaq ponto(%rip), %rsi
+    movq $1, %rdx
+    call print_string
+
+    movsd -16(%rbp), %xmm0 # restaura xmm0
+
+    cvtsi2sd -8(%rbp), %xmm1
+    subsd %xmm1, %xmm0
+
+    movq $4, %r8  # contador 
+
+fracionaria_loop:
+    mulsd const_dez(%rip), %xmm0  # multiplica por 10
+    cvttsd2si %xmm0, %rax         # pega o novo inteiro (o dígito)
+    movq %rax, -8(%rbp)
+
+    movsd %xmm0, -16(%rbp)  # salvar %xmm0 antes do call
+    call print_int
+    movsd -16(%rbp), %xmm0  # restaurar %xmm0 após o call
+
+    cvtsi2sd -8(%rbp), %xmm1
+    subsd %xmm1, %xmm0
+
+    decq %r8
+    jnz fracionaria_loop
+
+    movq %rbp, %rsp
+    popq %rbp
+    ret
