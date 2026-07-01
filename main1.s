@@ -118,9 +118,6 @@ msg_erro_raiz:
 
    jmp continua
 
-
-
-
 # POSSÍVEIS FINAIS
 
 # imprime o resultado de uma operacao com retorno em ponto flutuante
@@ -379,9 +376,6 @@ sqrt:
 logaritmo: 
     call recebe_op2
     
-    movsd op1(%rip), %xmm1 # xmm1 = logaritmando
-    movsd op2(%rip), %xmm0 # xmm0 = base
-
     # verifica logaritmando
     movsd op1(%rip), %xmm0
     call verifica_logaritmo # logaritmando <= 0
