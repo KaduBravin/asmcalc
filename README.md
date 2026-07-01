@@ -1,121 +1,139 @@
-# asmcalc
-Calculadora -implementado na linguagem assembly para a arquitetura x86-64. A sintaxe do assembly utilizado é a sintaxe AT&T (a que é aceita pelo Gnu Assembly - GAS).
+# asmcalc: Calculadoras em Assembly x86-64
 
-Alunos: Carlos Bravin e Eduarda Barragan. 
+Este projeto consiste em duas implementações de calculadoras desenvolvidas em linguagem Assembly x86-64 para sistemas Linux, utilizando a sintaxe AT&T (padrão GNU Assembler - GAS). O projeto demonstra desde a integração com bibliotecas externas até a manipulação direta de chamadas de sistema e da Unidade de Ponto Flutuante (FPU).
+
+**Autores:** Carlos Bravin e Eduarda Barragan
+
+## 1. Estrutura do Projeto
+O projeto é dividido em três componentes principais:
+- main1.s **(Trabalho 1):** Calculadora interativa fundamentada na biblioteca padrão do C (libc).
+- main2.s **(Trabalho 2):** Interpretador de expressões e funções, com I/O nativo (sem libc para entrada/saída).
+- lib.s (Biblioteca): Responsável pelas operações matemáticas e validações, sendo compartilhada pelos dois trabalhos.**
 
 
-## Trabalho 1 (main1.s)
 
-### Como compilar? 
+## 2. Trabalho 1 (main1.s)
+Esta versão implementa uma calculadora que interage com o usuário através de menus sequenciais.
 
-#### Com AS e LD
-
-
-#### Com GCC
-1. Somente compilar o arquivo principal.
-    
-    `gcc main1.s lib.s -o calculadora`
-
-### O que foi implementado: 
-- Uma calculadora que recebe dois operadores e um operando separadamente e calcula o resultado utilizando funções implementadas na lib.s;
-- O programa pode realizar diversas operações, perguntando ao usuário se o mesmo deseja continuar com a execução da calculadora.
+### O que foi implementado
+- Interface via printf e scanf para leitura e exibição de dados;
+- Suporte a diversas operações conforme a escolha do usuário.
 
 ### Limitações
-- Funções de verificações que fogem do escopo da especificação desse trabalho não foram abordadas, desta forma o programa assume que o usuário sempre irá inserir valores válidos.
+- O programa assume que o usuário sempre insere valores numéricos válidos, focando as verificações apenas nas restrições matemáticas das funções.
 
-### Observações
-- O programa realiza as verificações solicitadas na especificação por meio de funções implementadas na lib.s;
+### Observação
 - Para encerrar o programa basta digitar qualquer tecla diferente de s para a pergunta: "Deseja realizar outra operação? (s/n): ".
 
 
-## Trabalho 2 (main2.s)
+## 3. Trabalho 2 (main2.s)
+Implementação de baixo nível que processa expressões, funções e variáveis.
 
-### Como compilar? 
+### O que foi implementado
+- Entrada e saída independentes: leitura e escrita realizadas diretamente por meio das chamadas de sistema (`read` e `write`), sem utilização de bibliotecas da linguagem, como `printf` e `scanf`.
+- Processamento com a FPU: utilização da pilha da FPU e de instruções como `fildq`, `fldl` e `fstpl` para conversão e manipulação de números em ponto flutuante.
+- Tabela de fórmulas: armazenamento de variáveis (por exemplo, `a=10`) e funções (por exemplo, `f(x)=x*2`), permitindo sua reutilização em operações posteriores.
+- Múltiplos tipos de entrada: suporte à execução de operações aritméticas diretas, atribuições de variáveis, definição de funções e chamadas de funções.
+- Persistência durante a execução: variáveis e funções definidas permanecem disponíveis durante toda a execução do programa e podem ser utilizadas em cálculos subsequentes.
+- Redefinição de identificadores: caso uma variável ou função seja declarada novamente utilizando o mesmo nome, a definição anterior é substituída pela nova.
+
+### Limitações
+- Não aceita espaços nas expressões (ex: use 5+5 em vez de 5 + 5).
+- Não permite aninhamento de funções em expressões (ex: 5+f(12) não é suportado). 
+- Não é permitido usar o mesmo nome para uma variável e uma função simultaneamente.
+
+
+### Observações
+- O programa exibe resultados de ponto flutuante com precisão de 4 casas decimais.
+- Para encerrar o programa basta pressionar: Ctrl + C;
+
+
+
+## 4. Biblioteca de operações (lib.s)
+
+A biblioteca `lib.s` implementa todas as operações matemáticas utilizadas pela calculadora, além de realizar validações para evitar operações inválidas previstas na especificação do trabalho.
+
+
+### Operações implementadas
+
+| Operação | Símbolo | Descrição |
+|:---------:|:-------:|-----------|
+| Soma | `+` | Realiza a soma entre dois operandos. |
+| Subtração | `-` | Realiza a subtração entre dois operandos. |
+| Multiplicação | `*` | Realiza a multiplicação entre dois operandos. |
+| Divisão | `/` | Realiza a divisão entre dois operandos. |
+| Exponenciação | `^` | Calcula a potência do primeiro operando elevado ao segundo. |
+| Raiz quadrada | `r` | Calcula a raiz quadrada do operando. |
+| Inverso | `i` | Calcula o inverso do número (`1 / n`). |
+| Fatorial | `!` | Calcula o fatorial de um número inteiro. |
+| Arranjo simples | `a` | Calcula o número de arranjos simples. |
+| Combinação simples | `c` | Calcula o número de combinações simples. |
+| Logaritmo | `l` | Calcula o logaritmo do primeiro operando na base do segundo. |
+| Próximo primo | `p` | Retorna o menor número primo maior ou igual ao operando informado. |
+
+
+### Verificações implementadas
+
+| Operação | Validação realizada |
+|-----------|---------------------|
+| Divisão | Impede divisão por zero, exibindo uma mensagem de erro. |
+| Raiz quadrada | Impede o cálculo para operandos negativos. |
+| Inverso | Impede o cálculo do inverso quando o operando é igual a zero. |
+| Logaritmo | Verifica se o logaritmando é maior que zero e se a base é positiva e diferente de 1. |
+| Fatorial | Permite apenas operandos inteiros e não negativos. |
+| Arranjo simples | Permite apenas operandos inteiros, não negativos e exige `n ≥ r`. |
+| Combinação simples | Permite apenas operandos inteiros, não negativos e exige `n ≥ r`. |
+| Próximo primo | Permite apenas operando inteiro. |
+
+### Limitações:
+- A operação de exponenciação considera apenas expoentes inteiros.
+- O programa realiza apenas as validações exigidas pela especificação do trabalho.
+- Assume-se que os valores informados pelo usuário possuem formato válido de entrada.
+
+
+## 5. Como compilar e Executar? 
+
+#### Com GCC
+O GCC gerencia automaticamente o modo PIE (Position Independent Executable) 
+
+1. Para o Trabalho 1:
+    
+    `gcc main1.s lib.s -o calculadora`
+
+2. Para o Trabalho 2:
+
+     `gcc main2.s lib.s -o calculadora`
+
+3. Execução em ambos os trabalhos:
+    `./calculadora`
 
 #### Com AS e LD
-1. Monta o arquivo principal gerando main.o;
+1. Trabalho 1:
+
+-  Monta o arquivo principal gerando main.o;
+
+    
+
+-  Monta o arquivo de biblioteca gerando lib.o;
+
+    
+
+-  Usa o LD para ligar os dois pedaços e criar o executável "calculadora";
+
+
+2. Trabalho 2: 
+
+-  Monta o arquivo principal gerando main.o;
 
     `as main2.s -o main2.o`
 
-2. Monta o arquivo de biblioteca gerando lib.o;
+-  Monta o arquivo de biblioteca gerando lib.o;
 
     `as lib.s -o lib.o`
 
-3. Usa o LD para ligar os dois pedaços e criar o executável "calculadora";
+-  Usa o LD para ligar os dois pedaços e criar o executável "calculadora";
 
     `ld -dynamic-link /usr/bin/ld.so -lc main2.o lib.o -e main -o calculadora`
 
-#### Com GCC
-1. Somente compilar o arquivo principal.
-    
-    `gcc main2.s lib.s -o calculadora`
-
-### O que foi implementado:
-- Uma calculadora que pode receber: operações diretas, atribuições, funções e chamadas de função;
-- O programa pode realizar diversas operações perguntando ao usuário se o mesmo deseja continuar com a execução da calculadora, essas operações podem considerar funções e valores atribuidos durante toda a execução do programa.
-- O programa realiza a leitura das operações, funções, chamadas de função e atribuições SEM o uso da libc(scanf);
-- A impressão do resultado obtido, tanto para funções de inteiro como double é realizada SEM o uso da libc(printf);
-- O programa realiza o armazenamento de funções e valores atribuidos para uso posterior em futuras operações, além disso o programa sobreescreve funções ou atribuições com o mesmo nome.
-
-### Limitações:
-- O programa não aceita operações com funções, como no exemplo: 5+f(12);
-- O programa não considera funções e atribuições com a mesma váriavel, por exemplo: a=5 e a(x)=x+2;
-- Funções de verificações que fogem do escopo da especificação desse trabalho não foram abordadas, desta forma o programa assume que o usuário sempre irá inserir valores válidos.
-
-### Observações:
-- A escrita de uma operação, atribuição ou função não devem adimitir espaços, devendo seguir os exemplos: 5+5, f(x)=x-2, a=2, f(a);
-- Os resultados e as verificações são efetuados utilizando as funções implementadas na lib.s;
-- Foi considerado para impressão dos resultados double apenas 04 casas decimais;
-- Para encerrar o programa bastar apertar: Ctrl + C;
-
-
-
-## Biblioteca de operações (lib.s)
-
-### O que foi implementado:
-- \+ : Para efetuar a operação de soma;
-- \- : Para efetuar a operação de subtração;
-- \* : Para efetuar a operação de multiplicação;
-- \/ : Para efetuar a operação de divisão;
-- r : para calcular a raiz quadrada do número;
-- i : Para calcular o inverso do número; (1÷numero)
-- ! : Para efetuar a operação fatorial;
-- a : Para calcular a quantidade de arranjos simples;
-- c : Para calcular a quantidade de combinações simples;
-- l: para o logaritmo do primeiro operando na base do segundo operando;
-- p: calcular o próximo primo maior ou igual ao número;
-
-### Verificações realizadas:
-- Na operação de divisão, quando o divisor for igual a zero, é informado que não é
-possível realizar a operação;
-- Na operação raiz quadrada é informado que não é possível realizar a operação
-quando o operando for negativo;
-- Na operação do inverso do número é informado que não é possível realizar a
-operação quando o número for 0;
-- Na operação de logaritmo (“l”), o logaritmando deve ser maior que 0 e a base um
-número positivo diferente de 1, informando assim mensagens de erro para estes casos.
-- Nas operações de combinação, arranjo e fatorial, é informado que não é possível
-realizar a operação quando houverem operandos negativos ou operandos que não são do
-tipo inteiro;
-- Nas operações de combinação e arranjo o valor do primeiro operando (n) deve ser maior
-ou igual ao valor do segundo operando (r), caso isso não aconteça, é exibida uma mensagem de que
-não é possível realizar a operação.
-
-### Limitações:
-- O calculo da exponeciação considera somente a base elevada a um expoente inteiro;
-- Funções de verificações que fogem do escopo da especificação desse trabalho não foram abordadas, desta forma o programa assume que o usuário sempre irá inserir valores válidos.
-
-
-### Conteudos:
-Os tipos de saltos condicionais mais comuns são:
-○ JE: salta se igual;
-○ JNE: salta se diferente;
-○ JG: Salta se maior;
-○ JGE: Salta se maior ou igual;
-○ JL:salta se menor;
-○ JLE: salta se menor ou igual;
-○ JA: Salta se maior (comparação para inteiros sem sinal);
-○ JAE: Salta se maior ou igual (comparação para inteiros sem sinal);
-○ JB: salta se menor (comparação para inteiros sem sinal);
-○ JBE: salta se menor ou igual (comparação para inteiros sem sinal);
-
+3. Execução em ambos os trabalhos:
+    `./calculadora`
