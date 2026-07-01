@@ -233,7 +233,6 @@ continua:
     # chamada ou definição
     cmpb $'(', 1(%rdi)
     jne avalia_matematica # não é chamada de função
-    #TODO: verifica atribuição
 
     # "letra(letra)
     movzbq 2(%rdi), %r8 # verifica dentro do parenteses
@@ -377,12 +376,10 @@ msg_erro_raiz:
     jmp continua
 
 
-
 # le o segundo operando e soma os dois
 # entrada: xmm2 - primeiro operando
 # saida: xmm0 - resultado da soma, salta para fim_func_double
 soma:
-
     call recebe_op2
 
     # soma em double
@@ -509,8 +506,6 @@ logaritmo:
     call verifica_base_log  # base == 1
     cmpq $0, %rax
     je msg_erro_logaritmo
-
-
 
     # verifica logaritmando
     movsd %xmm2, %xmm0 
@@ -674,8 +669,8 @@ atribuir:
     leaq formulas(%rip), %rsi
     addq %rcx, %rsi  
 
-    movb (%rdi), %al # salva a letra do parâmetro
-    movb %al, (%rsi)
+    movb (%rdi), %al 
+    movb %al, (%rsi) # salva a letra da atribuição
     incq %rsi
 
     addq $2, %rdi
@@ -742,7 +737,6 @@ executa_funcao:
     jmp avalia_matematica
 
 
-
 # sai %xmm0 -> double com sinal e %rdi -> ponteiro onde parou de ler, tem q incrementar dps
 .type converte_expressao, @function
 converte_expressao:
@@ -752,7 +746,7 @@ converte_expressao:
 
     xorq %rax, %rax # acc = 0
     movq $10, %r8 # constante 10 para multiplicação e divisão
-    movq $0, %r11 # flag de negativo -> 0
+    movq $0, %r11 # flag de negativo -> 0 significa positivo
 
     cmpb $'-', (%rdi) # compara o - com a posição q o rdi tá apontando
     jne verifica_letra_ou_numero # se n for negativo, n precisa fazer nd
@@ -881,7 +875,7 @@ fim_conversao:
 
 # move o resultado da fpu para xmm0 e encerra a conversao
 # entrada: fpu - valor final
-# saida: xmm0 - valor convertido, r14 restaurado
+# saida: xmm0 - valor convertido
 desempilha:
     # coloca em %xmm0
     fstpl -8(%rbp)            

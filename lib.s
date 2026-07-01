@@ -137,7 +137,7 @@ exponenciacao_func:
     pushq %rbp
     movq %rsp, %rbp
     
-    # passagem do parametro por registrador em vez de 'op2'
+    # passagem do parametro por registrador
     cvttsd2si %xmm1, %rcx
     movsd %xmm0, %xmm1 # base para ser usado no mul_func
     
