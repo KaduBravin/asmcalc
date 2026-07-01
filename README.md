@@ -41,18 +41,6 @@ A persistência de variáveis e funções é feita por um único bloco de memór
 
 **Endereçamento dos slots:** o slot de um identificador é encontrado diretamente pela sua letra. O deslocamento dentro de `formulas` é calculado por `(letra - 'a') * 32`. Assim, `a` ocupa o slot 0, `b` o slot 1, e assim por diante.
 
-**Organização interna de cada slot (32 bytes):**
-
-| Posição | Conteúdo |
-|:-------:|----------|
-| Byte 0 | Para **variáveis**, guarda a própria letra da variável; para **funções**, guarda a letra do parâmetro (o `x` de `f(x)`). |
-| Bytes 1 em diante | Texto da fórmula (o lado direito do `=`), copiado literalmente caractere a caractere, incluindo a quebra de linha `\n` que marca o fim. |
-
-**Consequências do modelo:**
-- Como cada letra tem um slot fixo e único, uma variável e uma função de mesmo nome ocupariam o mesmo espaço — por isso não é permitido reutilizar o nome (ver limitações).
-- Redefinir um identificador simplesmente sobrescreve o slot; como a leitura sempre para na quebra de linha, eventuais sobras de uma fórmula anterior mais longa não interferem no resultado.
-- Cada fórmula é limitada a 31 bytes (32 menos o byte de cabeçalho), já contando a quebra de linha final.
-
 ### Limitações
 - Não aceita espaços nas expressões.
 - Uma chamada de função ocupa a linha inteira: não é possível combiná-la com outros operadores ou aninhá-la em uma expressão (ex: `5+f(12)` ou `f(g(2))` não são suportados).
