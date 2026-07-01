@@ -568,15 +568,15 @@ arranjo:
     je msg_erro_neg_frac
 
     # verifica se n >= r
-    cvttsd2si %xmm2, %rax # %rax = n
-    cvttsd2si %xmm3, %rcx # %rcx = r
+    cvttsd2si %xmm2, %rdi # %rdi = n
+    cvttsd2si %xmm3, %rsi # %rsi = r
     call verifica_n_maior_r
     cmpq $0, %rax
     je msg_erro_n_r
 
     cvttsd2si %xmm2, %rdi # %rdi = n
     cvttsd2si %xmm3, %rsi # %rsi = r
-    call arranjo_func      
+    call arranjo_func
 
     jmp fim_func_int
     
@@ -611,8 +611,8 @@ combinacao:
     je msg_erro_neg_frac
 
     # verifica se n >= r
-    cvttsd2si %xmm2, %rax # %rax = n
-    cvttsd2si %xmm3, %rcx # %rcx = r
+    cvttsd2si %xmm2, %rdi # %rdi = n
+    cvttsd2si %xmm3, %rsi # %rsi = r
     call verifica_n_maior_r
     cmpq $0, %rax
     je msg_erro_n_r
