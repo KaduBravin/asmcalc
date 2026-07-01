@@ -6,9 +6,9 @@ Este projeto consiste em duas implementações de calculadoras desenvolvidas em 
 
 ## 1. Estrutura do Projeto
 O projeto é dividido em três componentes principais:
-- main1.s **(Trabalho 1):** Calculadora interativa fundamentada na biblioteca padrão do C (libc).
-- main2.s **(Trabalho 2):** Interpretador de expressões e funções, com I/O nativo (sem libc para entrada/saída).
-- lib.s (Biblioteca): Responsável pelas operações matemáticas e validações, sendo compartilhada pelos dois trabalhos.**
+- **main1.s (Trabalho 1):** Calculadora interativa fundamentada na biblioteca padrão do C (libc).
+- **main2.s (Trabalho 2):** Interpretador de expressões e funções, com I/O nativo (sem libc para entrada/saída).
+- **lib.s (Biblioteca):** Responsável pelas operações matemáticas e validações, sendo compartilhada pelos dois trabalhos.
 
 
 
@@ -23,7 +23,7 @@ Esta versão implementa uma calculadora que interage com o usuário através de 
 - O programa assume que o usuário sempre insere valores numéricos válidos, focando as verificações apenas nas restrições matemáticas das funções.
 
 ### Observação
-- Para encerrar o programa basta digitar qualquer tecla diferente de s para a pergunta: "Deseja realizar outra operação? (s/n): ".
+- Para encerrar o programa basta digitar qualquer tecla diferente de *s* para a pergunta: "Deseja realizar outra operação? (s/n): ".
 
 
 ## 3. Trabalho 2 (main2.s)
@@ -44,7 +44,7 @@ Implementação de baixo nível que processa expressões, funções e variáveis
 
 
 ### Observações
-- O programa exibe resultados de ponto flutuante com precisão de 4 casas decimais.
+- O programa exibe resultados de ponto flutuante com precisão de 04 casas decimais.
 - Para encerrar o programa basta pressionar: Ctrl + C;
 
 
@@ -83,7 +83,7 @@ A biblioteca `lib.s` implementa todas as operações matemáticas utilizadas pel
 | Fatorial | Permite apenas operandos inteiros e não negativos. |
 | Arranjo simples | Permite apenas operandos inteiros, não negativos e exige `n ≥ r`. |
 | Combinação simples | Permite apenas operandos inteiros, não negativos e exige `n ≥ r`. |
-| Próximo primo | Permite apenas operando inteiro. |
+| Próximo primo | Permite apenas operandos inteiros. |
 
 ### Limitações:
 - A operação de exponenciação considera apenas expoentes inteiros.
