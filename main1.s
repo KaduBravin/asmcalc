@@ -118,9 +118,6 @@ msg_erro_raiz:
 
    jmp continua
 
-
-
-
 # POSSÍVEIS FINAIS
 
 # imprime o resultado de uma operacao com retorno em ponto flutuante
@@ -379,9 +376,6 @@ sqrt:
 logaritmo: 
     call recebe_op2
     
-    movsd op1(%rip), %xmm1 # xmm1 = logaritmando
-    movsd op2(%rip), %xmm0 # xmm0 = base
-
     # verifica logaritmando
     movsd op1(%rip), %xmm0
     call verifica_logaritmo # logaritmando <= 0
@@ -449,18 +443,18 @@ arranjo:
 
     # verifica se n >= r
     movsd op1(%rip), %xmm0
-    cvttsd2si %xmm0, %rax  # %rax = n
+    cvttsd2si %xmm0, %rdi  # %rdi = n
     movsd op2(%rip), %xmm0
-    cvttsd2si %xmm0, %rcx  # %rcx = r
+    cvttsd2si %xmm0, %rsi  # %rsi = r
     call verifica_n_maior_r
     cmpq $0, %rax
     je msg_erro_n_r
-        
+
     movsd op1(%rip), %xmm0
     cvttsd2si %xmm0, %rdi # %rdi = n
     movsd op2(%rip), %xmm0
     cvttsd2si %xmm0, %rsi # %rsi = r
-    call arranjo_func      
+    call arranjo_func
 
     jmp fim_func_int
     
@@ -496,12 +490,12 @@ combinacao:
 
     # verifica se n >= r
     movsd op1(%rip), %xmm0
-    cvttsd2si %xmm0, %rax  # %rax = n
+    cvttsd2si %xmm0, %rdi  # %rdi = n
     movsd op2(%rip), %xmm0
-    cvttsd2si %xmm0, %rcx  # %rcx = r
+    cvttsd2si %xmm0, %rsi  # %rsi = r
     call verifica_n_maior_r
     cmpq $0, %rax
-    je msg_erro_n_r        
+    je msg_erro_n_r
 
     # Prepara argumentos finais e chama
     movsd op1(%rip), %xmm0
