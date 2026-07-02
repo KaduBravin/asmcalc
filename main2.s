@@ -161,7 +161,7 @@ executa_funcao:
     imulq $32, %rcx
     pushq %rcx # guarda o offset na pilha
 
-    # resgata qual a letra do parâmtetro dessa função
+    # resgata qual a letra do parâmetro dessa função
     leaq formulas(%rip), %r8
     addq %rcx, %r8
     movzbq (%r8), %r9 # pega o byte 0 do slot (a letra do parâmetro)
@@ -171,13 +171,12 @@ executa_funcao:
     addq $2, %rdi
     call converte_expressao
     movsd %xmm0, valor_x(%rip)
-    incq %rdi
 
     # redireciona a leitura para a fórmula salva na memória
     popq %rcx # pega o offset de volta
     leaq formulas(%rip), %rdi
     addq %rcx, %rdi
-    incq %rdi # pula o byte do parâmetro e e vai na fórmula
+    incq %rdi # pula o byte do parâmetro e vai na fórmula
 
     # devolve o controle para o avaliador principal
     jmp avalia_matematica
@@ -195,7 +194,6 @@ recebe_op2:
     movq %rbp, %rsp
     popq %rbp
     ret
-
 
 # converte um operando (numero, parametro ou variavel) da expressao em double
 # entrada: rdi - ponteiro para o inicio do operando
@@ -292,7 +290,7 @@ verifica_ponto:
     movq %rax, -8(%rbp) # n dá pra passar direto, tem que colocar na pilha primeiro
     fildq -8(%rbp)
 
-    # vericica ponto do decimal
+    # verifica ponto do decimal
     cmpb $'.', %cl
     jne fim_conversao
 
@@ -332,7 +330,6 @@ converte_parte_fracionaria:
 
 # aplica o sinal negativo ao resultado, se necessario
 fim_conversao:
-   # verifica o sinal
     cmpq $1, %r11
     jne retorna_conversao
 
@@ -583,19 +580,9 @@ arranjo:
     cmpq $0, %rax
     je msg_erro_neg_frac
 
-    movsd %xmm2, %xmm0
-    call verifica_inteiro
-    cmpq $0, %rax
-    je msg_erro_neg_frac
-
     # verifica r
     movsd %xmm3, %xmm0
     call verifica_negativo
-    cmpq $0, %rax
-    je msg_erro_neg_frac
-
-    movsd %xmm3, %xmm0
-    call verifica_inteiro
     cmpq $0, %rax
     je msg_erro_neg_frac
 
@@ -622,11 +609,6 @@ combinacao:
 
     # verifica n
     movsd %xmm2, %xmm0
-    call verifica_negativo
-    cmpq $0, %rax
-    je msg_erro_neg_frac
-
-    movsd %xmm2, %xmm0
     call verifica_inteiro
     cmpq $0, %rax
     je msg_erro_neg_frac
@@ -634,11 +616,6 @@ combinacao:
     # verifica r
     movsd %xmm3, %xmm0
     call verifica_negativo
-    cmpq $0, %rax
-    je msg_erro_neg_frac
-
-    movsd %xmm3, %xmm0
-    call verifica_inteiro
     cmpq $0, %rax
     je msg_erro_neg_frac
 
