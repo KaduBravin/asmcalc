@@ -64,7 +64,8 @@ main:
 # saida: salta para a rotina adequada conforme o conteudo da linha
 continua:
     # limpa a variável de parâmetro da rodada anterior
-    movb $0, char_x(%rip)
+    # 0xFF: sentinela que nunca casa com letra a-z nem com o byte 0 dos slots vazios
+    movb $0xFF, char_x(%rip)
 
     movq $0, %rax  # 0 -> read
     movq $0, %rdi # 0 > stdin
@@ -340,8 +341,8 @@ fim_conversao:
 # saida: xmm0 - valor convertido
 retorna_conversao:
     # coloca em %xmm0
-    fstpl -8(%rbp)
-    movsd -8(%rbp), %xmm0
+    fstpl -8(%rbp) # st(0) na memória
+    movsd -8(%rbp), %xmm0 # memória no xmm0
 
     movq %rbp, %rsp
     popq %rbp
@@ -580,9 +581,19 @@ arranjo:
     cmpq $0, %rax
     je msg_erro_neg_frac
 
+    movsd %xmm2, %xmm0
+    call verifica_inteiro
+    cmpq $0, %rax
+    je msg_erro_neg_frac
+
     # verifica r
     movsd %xmm3, %xmm0
     call verifica_negativo
+    cmpq $0, %rax
+    je msg_erro_neg_frac
+
+    movsd %xmm3, %xmm0
+    call verifica_inteiro
     cmpq $0, %rax
     je msg_erro_neg_frac
 
@@ -609,6 +620,11 @@ combinacao:
 
     # verifica n
     movsd %xmm2, %xmm0
+    call verifica_negativo
+    cmpq $0, %rax
+    je msg_erro_neg_frac
+
+    movsd %xmm2, %xmm0
     call verifica_inteiro
     cmpq $0, %rax
     je msg_erro_neg_frac
@@ -616,6 +632,11 @@ combinacao:
     # verifica r
     movsd %xmm3, %xmm0
     call verifica_negativo
+    cmpq $0, %rax
+    je msg_erro_neg_frac
+
+    movsd %xmm3, %xmm0
+    call verifica_inteiro
     cmpq $0, %rax
     je msg_erro_neg_frac
 
